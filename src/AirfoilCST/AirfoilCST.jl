@@ -6,7 +6,8 @@ using LinearAlgebra
 using Optimization, OptimizationBBO
 using XLSX, CSV, DataFrames,FileIO
 using Parameters
-using AirfoilTools.Core
+using AirfoilTools.AirfoilCore
+import ..AirfoilCore: perturb_DesignParameter, get_DesignParameters, create_AirfoilDesign
 
 export CSTweights
 export CSTGeometry
@@ -21,6 +22,7 @@ export CST_NACA0012
 
 export perturb_DesignParameter
 export get_DesignParameters
+export create_AirfoilDesign
 
 include("SpaceCST.jl")
 include("ComputeCST.jl")

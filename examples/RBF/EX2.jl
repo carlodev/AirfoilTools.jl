@@ -3,7 +3,7 @@ using AirfoilTools
 using LinearAlgebra
 using Plots
 
-using AirfoilTools.RBF
+
 
 
 """
@@ -36,6 +36,7 @@ rbfd2 = RBFDesign(rbfd, w1)
 
 perturb_DesignParameter(rbfd, 1, 0.05)
 
+create_AirfoilDesign(rbfd, w1)
 
 
 using Plots

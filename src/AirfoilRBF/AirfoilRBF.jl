@@ -1,9 +1,10 @@
-module RBF
+module AirfoilRBF
 
 using LinearAlgebra
 using Parameters
 using IterativeSolvers
-using AirfoilTools.Core
+using AirfoilTools.AirfoilCore
+import ..AirfoilCore: perturb_DesignParameter, get_DesignParameters, create_AirfoilDesign
 
 export RBFFunction
 export RBFFunctionGlobalSupport
@@ -28,6 +29,7 @@ export RBFDesign
 
 export perturb_DesignParameter
 export get_DesignParameters
+export create_AirfoilDesign
 
 include("RBF_Functions.jl")
 include("RBF_Morphing.jl")

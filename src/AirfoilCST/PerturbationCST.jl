@@ -54,3 +54,8 @@ function AirfoilCSTDesign(cstd::AirfoilCSTDesign,w::Vector{Float64})
     
     return cstd_new
 end
+
+
+function create_AirfoilDesign(cstd::AirfoilCSTDesign,w::Vector{Float64})
+    return AirfoilCSTDesign(cstd,w)
+end

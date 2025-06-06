@@ -4,7 +4,7 @@ include(joinpath("AirfoilCore","AirfoilCore.jl"))
 
 include(joinpath("AirfoilCST","AirfoilCST.jl"))
 
-include(joinpath("RBF","RBF.jl"))
+include(joinpath("AirfoilRBF","AirfoilRBF.jl"))
 
 
 

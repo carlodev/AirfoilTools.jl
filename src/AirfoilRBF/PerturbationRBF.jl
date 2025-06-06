@@ -80,3 +80,8 @@ function RBFDesign(rbfd::RBFDesign,w::Vector{Float64})
     
     return rbfd_new
 end
+
+
+function create_AirfoilDesign(rbfd::RBFDesign,w::Vector{Float64})
+    return RBFDesign(rbfd,w)
+end

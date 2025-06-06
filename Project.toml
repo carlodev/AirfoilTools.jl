@@ -4,7 +4,6 @@ authors = ["carlo"]
 version = "1.0.0-DEV"
 
 [deps]
-BSplineKit = "093aae92-e908-43d7-9660-e50ee39d5a0a"
 CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 Dierckx = "39dd38d3-220a-591b-8e3c-4c3a8c710a94"
@@ -19,7 +18,6 @@ Revise = "295af30f-e4ad-537b-8983-00126c2a3abe"
 XLSX = "fdbf4ff8-1666-58a4-91e7-1b58723a45e0"
 
 [compat]
-BSplineKit = "0.19.0"
 CSV = "0.10.15"
 DataFrames = "1.7.0"
 Dierckx = "0.5.4"

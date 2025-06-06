@@ -5,6 +5,8 @@ export DesignParameters
 export AirfoilPoints
 
 export get_DesignParameters
+export perturb_DesignParameter
+export create_AirfoilDesign
 
 abstract type AirfoilDesign end
 abstract type DesignParameters end
@@ -14,6 +16,14 @@ function get_DesignParameters(x)
     error("No method defined for object of type $(typeof(x))")
 end
 
+function perturb_DesignParameter(x)
+    error("No method defined for object of type $(typeof(x))")
+end
+
+function create_AirfoilDesign(x,b::Vector{Float64})
+    error("No method defined for object of type $(typeof(x))")
+
+end
 
 struct AirfoilPoints
     xu::Vector{Float64}
