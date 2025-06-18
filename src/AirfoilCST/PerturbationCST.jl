@@ -1,5 +1,5 @@
 function get_DesignParameters(adjp::AirfoilCSTDesign)
-    cstw = adjp.adesign.cstg.cstw
+    cstw = adjp.cstg.cstw
     return vcat(cstw)
 end
 
@@ -46,12 +46,14 @@ end
 
 function AirfoilCSTDesign(cstd::AirfoilCSTDesign,w::Vector{Float64})
 
-    N = length(cstd.ap.xu) + length(cstd.ap.xl) - 1
+    println("----- new CST 2 -----")    
 
     cstw_new = CSTweights(w)
     cstg_new = CSTGeometry(cstw_new, cstd.cstg.dz,cstd.cstg.N1,cstd.cstg.N2)
-    cstd_new = AirfoilCSTDesign(cstg_new,N) 
     
+    ap = airfoil_from_cst(cstd.ap, cstg_new)
+    cstd_new = AirfoilCSTDesign( cstg_new, ap) 
+
     return cstd_new
 end
 
