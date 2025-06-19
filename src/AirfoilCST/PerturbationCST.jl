@@ -46,8 +46,6 @@ end
 
 function AirfoilCSTDesign(cstd::AirfoilCSTDesign,w::Vector{Float64})
 
-    println("----- new CST 2 -----")    
-
     cstw_new = CSTweights(w)
     cstg_new = CSTGeometry(cstw_new, cstd.cstg.dz,cstd.cstg.N1,cstd.cstg.N2)
     
