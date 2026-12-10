@@ -9,4 +9,5 @@ const DATA = joinpath(@__DIR__, "data")
     @testset "Airfoil files" include("test_io.jl")
     @testset "AirfoilCST" include("test_cst.jl")
     @testset "AirfoilRBF" include("test_rbf.jl")
+    @testset "Design interface" include("test_conformance.jl")
 end

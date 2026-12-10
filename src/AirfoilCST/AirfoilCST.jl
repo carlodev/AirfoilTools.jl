@@ -4,7 +4,8 @@ module AirfoilCST
 # J. Aircraft 45(1), 2008, doi:10.2514/1.29958
 
 using ..AirfoilCore
-import ..AirfoilCore: design_parameters, with_design_parameters, airfoil_points
+import ..AirfoilCore: design_parameters, with_design_parameters, airfoil_points, default_bounds, parameter_side,
+                      surface_velocity, check_side
 
 export CSTDesign, cst_fit
 public cst_basis

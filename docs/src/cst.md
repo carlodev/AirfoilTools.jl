@@ -111,9 +111,9 @@ using ForwardDiff
 J = ForwardDiff.jacobian(w -> airfoil_points(with_design_parameters(d, w)).yu, w)   # == cst_basis(d.ap.xu, 4)
 ```
 
-The v1 names still work: `get_DesignParameters` is `design_parameters`, `create_AirfoilDesign` is
-`with_design_parameters`, and
-`perturb_DesignParameter(d, i, δ)` adds `δ` to weight `i`.
+Weight `i` moves its own surface by `C(x)·Bᵢ(x)`, exactly: that is `surface_velocity(d, i, :top)` (or `:bottom`).
+`dz` is fixed, so the base never moves. `default_bounds(d)` gives VMSAdjoint's box for the weights. The
+[design interface](designs.md) has the full contract, and the deprecated v1 names.
 
 ## Coming from AirfoilGmsh
 

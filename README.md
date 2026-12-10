@@ -33,9 +33,9 @@ Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
 
 | Module | Contents |
 |---|---|
-| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the design interface (`AirfoilDesign`, `design_parameters`, `with_design_parameters`, `airfoil_points`) |
+| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame`, `rotate` and `chordwise_interpolant`; the design interface (`AirfoilDesign`, `design_parameters`, `with_design_parameters`, `airfoil_points`, `design_frame`, `default_bounds`, `parameter_side`, `surface_velocity`) |
 | `AirfoilCST` | CST parametrization: `CSTDesign` (from weights, or fitted to an airfoil by least squares), `cst_fit`, `cst_basis` |
-| `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign` |
+| `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign`. Kernels and names after A. de Boer, M. S. van der Schoot and H. Bijl, *Mesh deformation based on radial basis function interpolation*, Computers & Structures 85, 2007, [doi:10.1016/j.compstruc.2007.01.013](https://doi.org/10.1016/j.compstruc.2007.01.013) |
 
 `using AirfoilTools` exports the names of all three modules.
 
@@ -60,11 +60,20 @@ x, y, i_le = selig(ap)                   # back to one Selig-ordered contour
 
 # Its CST fit: 8 weights per surface, by least squares
 f = CSTDesign(ap, 8)
+
+# An RBF design of it: the y of 3 + 3 control points, morphing the baseline
+xc = [0.2, 0.5, 0.8]
+r = RBFDesign(RBFGeometry(ControlPoints(xc, xc), RBFFunctionLocalSupport(RBF_CP4, 0.5)), ap)
+r2 = with_design_parameters(r, design_parameters(r) .+ 0.01)
+
+# What an optimizer needs: bounds, and the exact surface velocity ∂y/∂wᵢ of each parameter
+lb, ub = default_bounds(f)
+v = surface_velocity(f, 2, :top)         # a function of the chordwise station x ∈ [0, 1]
 ```
 
 ## Documentation
 
-The [documentation](https://carlodev.github.io/AirfoilTools.jl/dev/) has guides on airfoil points and CST airfoils, and the API reference. To build it locally:
+The [documentation](https://carlodev.github.io/AirfoilTools.jl/dev/) has guides on airfoil points, CST airfoils, RBF morphing and the design interface, and the API reference. To build it locally:
 
 ```
 julia --project=docs -e "using Pkg; Pkg.instantiate()"

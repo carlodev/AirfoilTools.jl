@@ -7,15 +7,14 @@ using Plots
 
 
 """
-In this example we are going to move one point from the top side of the airfoil.
-We are fixing the points on the bottom side of the airfoil.
+In this example we move 5 of the 20 control points of an RBF design of the DU89 airfoil.
 """
 
 fname = "DU89.csv" #airfoil coordinates to load
 
 ap0 = AirfoilPoints(read_airfoil(joinpath(@__DIR__, "..", fname))...)
 
-control_px = collect(LinRange(0.01,0.99, 10))
+control_px = collect(LinRange(0.05, 0.95, 10))   # the LE and TE stations do not move: keep away from them
 
 control_points = ControlPoints(control_px,control_px)
 
@@ -26,17 +25,13 @@ RBFfun = RBFFunctionLocalSupport(RBF_CP4, R)
 rbfg = RBFGeometry(control_points,RBFfun)
 rbfd = RBFDesign(rbfg, ap0)
 
-w0 = get_DesignParameters(rbfd)
+w0 = design_parameters(rbfd)   # the y of the control stations
 
 w1 = copy(w0)
 idx_change = [2,3,4,6,15]
 w1[idx_change] = w1[idx_change] .+ 0.05.*rand(length(idx_change))
 
-rbfd2 = RBFDesign(rbfd, w1)
-
-perturb_DesignParameter(rbfd, 1, 0.05)
-
-create_AirfoilDesign(rbfd, w1)
+rbfd2 = with_design_parameters(rbfd, w1)   # always a morph of the baseline rbfd: pure in w1
 
 
 using Plots

@@ -23,9 +23,9 @@ Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
 
 | Module | Contents |
 |:-------|:---------|
-| `AirfoilCore` | [`AirfoilPoints`](airfoils.md) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the design interface (`AirfoilDesign`, `design_parameters`, `with_design_parameters`, `airfoil_points`) |
+| `AirfoilCore` | [`AirfoilPoints`](airfoils.md) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame`, `rotate` and `chordwise_interpolant`; the [design interface](designs.md) (`AirfoilDesign`, `design_parameters`, `with_design_parameters`, `airfoil_points`, `design_frame`, `default_bounds`, `parameter_side`, `surface_velocity`) |
 | `AirfoilCST` | [CST parametrization](cst.md): `CSTDesign`, `cst_fit`, `cst_basis` |
-| `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign` |
+| `AirfoilRBF` | [RBF morphing](rbf.md): `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS` of de Boer et al. (2007), `ControlPoints`, `RBFGeometry`, `RBFDesign` |
 
 `using AirfoilTools` exports the names of all three modules. The [API reference](api.md) lists the documented ones.
 

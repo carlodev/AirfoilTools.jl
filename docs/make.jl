@@ -15,6 +15,8 @@ makedocs(
         "Home" => "index.md",
         "Airfoil points" => "airfoils.md",
         "CST airfoils" => "cst.md",
+        "RBF morphing" => "rbf.md",
+        "Design interface" => "designs.md",
         "API reference" => "api.md",
     ],
 )

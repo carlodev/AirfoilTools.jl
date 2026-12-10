@@ -123,3 +123,26 @@ function to_physical(f::DesignFrame, ap::AirfoilPoints)
     xl, yl = to_physical(f, ap.xl, ap.yl)
     return AirfoilPoints(xu, yu, xl, yl; name = ap.name)
 end
+
+"""
+    chordwise_interpolant(x, y; tol = 1e-12) -> f
+
+The piecewise-linear function `f(xq)` through the points `(x[k], y[k])` of one surface. The stations `x` are sorted,
+and a station within `tol` of the previous one is dropped. Beyond the first and the last station `f` is flat, so
+points marginally outside the sampled chord (mesh nodes at a rounded LE) take the value of the nearest station.
+"""
+function chordwise_interpolant(x::AbstractVector{<:Real}, y::AbstractVector{<:Real}; tol::Real = 1e-12)
+    length(x) == length(y) || throw(DimensionMismatch("x has $(length(x)) stations, y has $(length(y)) values"))
+    p = sortperm(x)
+    keep = p[1:1]
+    for k in p[2:end]
+        x[k] > x[keep[end]] + tol && push!(keep, k)
+    end
+    length(keep) >= 2 || throw(ArgumentError("a surface needs 2 distinct chordwise stations, got $(length(keep))"))
+    xs, ys = x[keep], y[keep]
+    return function (xq::Real)
+        k = clamp(searchsortedlast(xs, xq), 1, length(xs) - 1)
+        t = clamp((xq - xs[k]) / (xs[k+1] - xs[k]), 0, 1)
+        return (1 - t) * ys[k] + t * ys[k+1]
+    end
+end

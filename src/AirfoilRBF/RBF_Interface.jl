@@ -1,15 +1,22 @@
-function AirfoilPoints2vv(ap0::AirfoilPoints)
-    model0 = [collect(a) for a in eachrow(hcat( [ap0.xu;ap0.xl],[ap0.yu;ap0.yl])) ]
-    return model0
+# AirfoilPoints to and from the point list of MorphRBF
+
+"""
+    AirfoilPoints2vv(ap) -> Vector{Vector}
+
+The points of `ap` as `[x, y]` vectors, the format of [`MorphRBF`](@ref): the upper surface, then the lower one (the
+LE is in both).
+"""
+AirfoilPoints2vv(ap::AirfoilPoints) = [[x, y] for (x, y) in zip([ap.xu; ap.xl], [ap.yu; ap.yl])]
+
+"""
+    vv2AirfoilPoints(v, ap0) -> AirfoilPoints
+
+The inverse of [`AirfoilPoints2vv`](@ref): the points `v` split as the surfaces of `ap0`.
+"""
+function vv2AirfoilPoints(v::AbstractVector{<:AbstractVector{<:Real}}, ap0::AirfoilPoints)
+    n = length(ap0.xu)
+    length(v) == n + length(ap0.xl) ||
+        throw(DimensionMismatch("$(length(v)) points, the airfoil has $n + $(length(ap0.xl))"))
+    x, y = first.(v), last.(v)
+    return AirfoilPoints(x[1:n], y[1:n], x[n+1:end], y[n+1:end]; name = ap0.name)
 end
-
-
-function vv2AirfoilPoints(model1::Vector{Vector{Float64}}, ap0::AirfoilPoints)
-    n = length(ap0.xu)    
-    xu1,yu1 = getindex.(model1[1:n],1), getindex.(model1[1:n],2)
-    xl1,yl1 = getindex.(model1[n+1:end],1), getindex.(model1[n+1:end],2)
-
-    ap1 = AirfoilPoints(xu1,yu1,xl1,yl1; name = ap0.name)
-    return ap1
-end
-

@@ -181,11 +181,20 @@ end
             @test di.ap.yu == d.ap.yu
         end
 
-        # the v1 names give the same designs
-        @test get_DesignParameters(di) == w
-        @test create_AirfoilDesign(d, w).ap == di.ap
-        @test perturb_DesignParameter(d, i, δ).ap == di.ap
+        # the deprecated v1 names give the same designs
+        @test (@test_deprecated get_DesignParameters(di)) == w
+        @test (@test_deprecated create_AirfoilDesign(d, w)).ap == di.ap
+        @test (@test_deprecated perturb_DesignParameter(d, i, δ)).ap == di.ap
+
+        # the surface velocity is that column, exactly
+        side = i <= 6 ? :top : :bottom
+        @test parameter_side(d, i) == side
+        @test surface_velocity(d, i, side).(side === :top ? d.ap.xu : d.ap.xl) ≈ (i <= 6 ? Au[:, i] : Al[:, i-6]) atol = 1e-15
+        @test surface_velocity(d, i, side === :top ? :bottom : :top)(0.3) == 0
+        @test surface_velocity(d, i, :base)(0.5) == 0           # dz is fixed: the base does not move
     end
+    @test surface_velocity(d, 1, :top)(-1e-17) == 0             # flat outside the chord
+    @test_throws BoundsError parameter_side(d, 11)
 
     # ForwardDiff through the points: the Jacobian is the basis
     J = ForwardDiff.jacobian(w -> (ap = airfoil_points(with_design_parameters(d, w)); [ap.yu; ap.yl]), w0)
@@ -197,6 +206,14 @@ end
                sum((ap.xl[2:end] - ap.xl[1:end-1]) .* (ap.yl[2:end] + ap.yl[1:end-1])) / 2
     g = ForwardDiff.gradient(w -> area(airfoil_points(with_design_parameters(d, w))), w0)
     @test g ≈ [(area(with_design_parameters(d, w0 .+ 1e-6 .* (1:10 .== i)).ap) - area(d.ap)) / 1e-6 for i in 1:10] rtol = 1e-6
+
+    # bounds, VMSAdjoint's rule (lower surface mirrored)
+    lb, ub = default_bounds(d)
+    @test lb == [fill(0.08, 3); fill(-0.15, 3); fill(-0.5, 4)]
+    @test ub == [fill(0.5, 6); fill(-0.08, 3); 0.15]
+    @test all(default_bounds(CSTDesign(WU, WL, 40))[1] .<= [WU; WL] .<= default_bounds(CSTDesign(WU, WL, 40))[2])
+    @test length.(default_bounds(CSTDesign([0.2, 0.2], [-0.2], 40))) == (3, 3)   # fewer than 3 weights per side
+    @test_throws ArgumentError default_bounds(d; nose = 0.6)
 end
 
 @testset "many weights, other element types" begin
@@ -214,7 +231,7 @@ end
 @testset "deprecated v1 types" begin
     d = CSTDesign(WU, WL, 40; dz = 0.002)
     old = @test_deprecated AirfoilCSTDesign(CSTGeometry(cstw = CSTweights(WU, WL), dz = 0.002), 40)
-    @test old isa AirfoilCSTDesign && old.ap == d.ap && get_DesignParameters(old) == [WU; WL]
+    @test old isa AirfoilCSTDesign && old.ap == d.ap && design_parameters(old) == [WU; WL]
     @test (@test_deprecated vcat(CSTweights(3, 0.1))) == [0.1, 0.1, 0.1, -0.1, -0.1, -0.1]
 end
 

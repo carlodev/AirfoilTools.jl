@@ -13,11 +13,14 @@ export read_airfoil, write_airfoil_csv, dat_to_csv, from_url_to_csv, naca4
 public read_coordinates, parse_dat, airfoil_name_from_url
 
 # design frame
-export DesignFrame, to_design, to_physical, rotate
+export DesignFrame, to_design, to_physical, rotate, chordwise_interpolant
 
-# design interface (v2), and the v1 names
+# design interface (v2)
 export AirfoilDesign, DesignParameters, design_parameters, with_design_parameters, airfoil_points
-export get_DesignParameters, perturb_DesignParameter, create_AirfoilDesign
+export design_frame, default_bounds, parameter_side, surface_velocity
+
+# deprecated
+export get_DesignParameters, perturb_DesignParameter, create_AirfoilDesign, get_airfoil_coordinates
 
 include("AirfoilPoints.jl")
 include("Features.jl")

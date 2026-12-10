@@ -85,3 +85,39 @@ function with_design_parameters(d::CSTDesign, w::AbstractVector{<:Real})
     length(w) == nu + nl || throw(DimensionMismatch("the design has $nu + $nl weights, got $(length(w))"))
     return CSTDesign(w[1:nu], w[nu+1:end], d.ap.xu, d.ap.xl; d.dz, d.N1, d.N2, name = d.ap.name)
 end
+
+function parameter_side(d::CSTDesign, i::Integer)
+    checkbounds(1:length(d.wu)+length(d.wl), i)
+    return i <= length(d.wu) ? :top : :bottom
+end
+
+"""
+    surface_velocity(d::CSTDesign, i, side)
+
+Exact: weight `i` moves its surface by `C(x)·Bᵢ(x)` (column `i` of [`cst_basis`](@ref)), and nothing else. `dz` is
+fixed, so the base does not move.
+"""
+function surface_velocity(d::CSTDesign{T}, i::Integer, side::Symbol) where {T}
+    check_side(side)
+    s = parameter_side(d, i)
+    side === s || return Returns(zero(T))
+    n, j = s === :top ? (length(d.wu), i - 1) : (length(d.wl), i - 1 - length(d.wu))
+    k, a, b = binomial(n - 1, j), d.N1 + j, d.N2 + n - 1 - j
+    return x -> (x = clamp(x, 0, 1); k * x^a * (1 - x)^b)
+end
+
+"""
+    default_bounds(d::CSTDesign; upper = 0.5, lower = -0.5, nose = 0.08, cross = 0.15) -> (lb, ub)
+
+Bounds on the weights, the rule of VMSAdjoint's `bounds_w`:
+- upper surface: the first three weights in `[nose, upper]` (they keep a round nose), the others in `[-cross, upper]`
+  (they may cross zero, by `cross`);
+- lower surface, mirrored: the first three in `[lower, -nose]`, the others in `[lower, cross]`.
+"""
+function default_bounds(d::CSTDesign; upper::Real = 0.5, lower::Real = -0.5, nose::Real = 0.08, cross::Real = 0.15)
+    (nu, nl), k = (length(d.wu), length(d.wl)), 3
+    lb = [fill(nose, min(k, nu)); fill(-cross, max(nu - k, 0)); fill(lower, nl)]
+    ub = [fill(upper, nu); fill(-nose, min(k, nl)); fill(cross, max(nl - k, 0))]
+    all(lb .< ub) || throw(ArgumentError("empty bounds: check upper > nose > 0 > -nose > lower and cross > 0"))
+    return float.(lb), float.(ub)
+end
