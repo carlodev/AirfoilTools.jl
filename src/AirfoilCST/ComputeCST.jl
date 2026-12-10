@@ -1,45 +1,4 @@
 """
-    read_airfoil(filename::String)
-
-Read .csv file where the airfoil coordinates are stored
-"""
-function read_airfoil(filename::String)
-    df = DataFrame(CSV.File(filename))
-    return df.x, df.y
-end
-
-"""
-    find_lower_upper(x::Vector{Float64},y::Vector{Float64})
-
-Distinguish the upper and lower coordinates of the airfoil
-"""
-function find_lower_upper(x::Vector{Float64},y::Vector{Float64})
-    _,origin_idx = findmin(abs.(x) )
-
-    # origin_idx = findall(isapprox.(x,0.0))[1]
-    n = length(x)
-    if y[origin_idx+1]<y[origin_idx-1]
-        idx_upper = 1:origin_idx
-        idx_lower = origin_idx+1:n
-    else
-        idx_upper = origin_idx+1:n
-        idx_lower = 1:origin_idx 
-    end
-    return x[idx_upper],x[idx_lower],y[idx_upper],y[idx_lower]
-end
-
-"""
-    get_airfoil_coordinates(filename::String)
-Get the airfoil points coordinates form .csv file. It distinguish the top and bottom side
-"""
-function get_airfoil_coordinates(filename::String)
-    x,y = read_airfoil(filename)
-    xu, xl, yu, yl = find_lower_upper(x,y)
-    return AirfoilPoints(xu, xl, yu, yl)
-end
-
-
-"""
     compute_error(y0,y)
 Compute the error of approximation. y0 are the original points, y are the new ones.
 """
@@ -85,7 +44,7 @@ function CSTGeometry(airfoil_geometry::AirfoilPoints, cst0::CSTGeometry; maxiter
     y0 = [yu;yl]
     
     w0 = [cst0.cstw.wu;cst0.cstw.wl]
-    cst0 = CSTGeometry(cst0, yu[1] - yl[end])
+    cst0 = CSTGeometry(cst0, yu[end] - yl[end])
 
     error_function = OptimizationFunction(compute_cst_error)
     split_idx = count(w0.>0)

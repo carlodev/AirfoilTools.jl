@@ -21,7 +21,9 @@ function  perturb_DesignParameter(rbfd::RBFDesign, ix::Vector{Int}, δx::Vector{
         displacement = [[0.0,δ] for δ in δx[i_idx]]
         model1 = MorphRBF(model0, movenodes, fixnodes, displacement, rbfd.rbfg.RBFfun;use_affine=false)
         model_surface = get_surface_model(model1, Val(surface),rbfd.ap)
-    
+        # the LE is a fixed node: keep it exactly, so that both surfaces still start there
+        model_surface[1] = [rbfd.ap.xu[1], rbfd.ap.yu[1]]
+
         return model_surface
     end
     model2 = vcat([oneside_morph(surfaces, ss) for ss in [:upper,:lower]]...)

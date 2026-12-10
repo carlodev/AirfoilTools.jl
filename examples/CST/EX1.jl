@@ -10,7 +10,7 @@ N2 = 1.0
 
 cst0 = CSTGeometry(cstw=CSTweights(NW0,0.1), dz=0.0, N1=N1,N2=N2)
 
-ap0 = get_airfoil_coordinates(joinpath(@__DIR__, "..", fname))
+ap0 = AirfoilPoints(read_airfoil(joinpath(@__DIR__, "..", fname))...)
 cst1 = CSTGeometry(ap0, cst0)
 ap1 = airfoil_from_cst(ap0, cst1)
 

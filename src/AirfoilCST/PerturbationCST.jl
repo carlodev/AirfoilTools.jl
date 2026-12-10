@@ -7,7 +7,7 @@ end
 function perturb_DesignParameter(cstd::AirfoilCSTDesign, i::Int64, ss::Float64 )
     Ndes = length(cstd.cstg.cstw)
     @assert i <= Ndes
-    N = length(cstd.ap.xu) + length(cstd.ap.xl) - 1
+    N = length(cstd.ap.xu) + length(cstd.ap.xl) - 2   # both surfaces hold the LE
     cstg_new = perturb_CSTweights(cstd.cstg, i, ss)
     cstd_new = AirfoilCSTDesign(cstg_new,N) 
     return cstd_new

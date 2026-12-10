@@ -62,6 +62,7 @@ end
     R = 0.5
     rbfg = RBFGeometry(ControlPoints(xc, xc), RBFFunctionLocalSupport(RBF_CP4, R))
     d = RBFDesign(rbfg, ap)
+    @test d isa AirfoilDesign
 
     # the parameters are the surface y at the points nearest to the control x
     w0 = get_DesignParameters(d)
@@ -93,11 +94,12 @@ end
         if i <= 3
             @test di.ap.yu - ap.yu ≈ ref atol = MORPH_ATOL
             @test di.ap.yl == ap.yl
-            @test abs(di.ap.yu[1] - ap.yu[1]) < MORPH_ATOL         # TE
+            @test leading_edge(di.ap) == leading_edge(ap)             # the LE stays exactly
+            @test abs(di.ap.yu[end] - ap.yu[end]) < MORPH_ATOL     # TE
         else
             @test di.ap.yl - ap.yl ≈ ref atol = MORPH_ATOL
             @test di.ap.yu == ap.yu
-            @test abs(di.ap.yl[1] - ap.yl[1]) < MORPH_ATOL         # LE
+            @test leading_edge(di.ap) == leading_edge(ap)             # the LE stays exactly
             @test abs(di.ap.yl[end] - ap.yl[end]) < MORPH_ATOL     # TE
         end
 

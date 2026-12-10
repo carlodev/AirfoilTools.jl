@@ -28,20 +28,25 @@ const XS = [0.0, 0.01, 0.1, 0.3, 0.5, 0.8, 1.0]
     @test yu[1] == 0 && yl[1] == 0
     @test yu[end] ≈ 0.003 && yl[end] ≈ -0.003
 
-    # the same values through CSTGeometry, side by side
+    # the same values through CSTGeometry, side by side (both surfaces from the LE)
     cstg = CSTGeometry(cstw = CSTweights(WU, WL), dz = 0.003)
-    ap = airfoil_from_cst(cstg, XS[2:end], XS)
-    @test ap.yu ≈ yu[2:end] atol = 1e-15
+    ap = airfoil_from_cst(cstg, XS, XS)
+    @test ap.yu ≈ yu atol = 1e-15
     @test ap.yl ≈ yl atol = 1e-15
+    @test !is_sharp(ap) && trailing_edge(ap) == [(1.0, 0.003), (1.0, -0.003)]
 end
 
 @testset "CST design" begin
     wl = [-0.17, -0.10, -0.12, -0.05, -0.08, -0.06]
     cstg = CSTGeometry(cstw = CSTweights(WU, wl))
     d = AirfoilCSTDesign(cstg, 40)
+    @test d isa AirfoilDesign
     ap = d.ap
-    @test length(ap.xu) + length(ap.xl) == 41
-    @test 0.0 in ap.xl && count(==(1.0), [ap.xu; ap.xl]) == 2
+    # 41 contour points on a cosine grid: 21 per surface, both from the LE (x = 0) to the TE (x = 1)
+    @test length(ap.xu) == length(ap.xl) == 21
+    @test leading_edge(ap) == (0.0, 0.0) && ap.xu[end] == ap.xl[end] == 1
+    @test is_sharp(ap)
+    @test_throws ArgumentError airfoil_from_cst(cstg, 41)
 
     w0 = get_DesignParameters(d)
     @test w0 == [WU; wl]
@@ -76,4 +81,11 @@ end
         @test dp.ap.yu ≈ di.ap.yu atol = 1e-15
         @test dp.ap.yl ≈ di.ap.yl atol = 1e-15
     end
+end
+
+@testset "circle" begin
+    @test circle([0.0, 0.25, 0.5, 1.0]) ≈ [0.0, sqrt(3) / 4, 0.5, 0.0]
+    @test circle([1.0]; diameter = 2.0) ≈ [1.0]
+    x = collect(range(0, 2, length = 21))
+    @test (x .- 1) .^ 2 .+ circle(x; diameter = 2.0) .^ 2 ≈ ones(21)
 end

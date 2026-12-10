@@ -23,7 +23,7 @@ Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
 
 | Module | Contents |
 |:-------|:---------|
-| `AirfoilCore` | `AirfoilPoints`; the abstract types `AirfoilDesign` and `DesignParameters`; the design interface (`get_DesignParameters`, `create_AirfoilDesign`, `perturb_DesignParameter`) |
+| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the abstract types `AirfoilDesign` and `DesignParameters` and the design interface (`get_DesignParameters`, `create_AirfoilDesign`, `perturb_DesignParameter`) |
 | `AirfoilCST` | CST parametrization: `CSTweights`, `CSTGeometry`, `AirfoilCSTDesign`, `airfoil_from_cst` |
 | `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign` |
 
@@ -47,4 +47,11 @@ A new design with shifted weights, on the same x stations:
 ```@example quickstart
 d2 = create_AirfoilDesign(d, w .+ 0.01)
 maximum(d2.ap.yu - d.ap.yu)
+```
+
+An airfoil from a contour in Selig order, as `naca4` returns it or `read_airfoil` reads it from a file. Both surfaces start at the leading edge:
+
+```@example quickstart
+ap = AirfoilPoints(naca4("2412")...)
+leading_edge(ap), trailing_edge(ap), chord(ap)
 ```

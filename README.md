@@ -33,7 +33,7 @@ Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
 
 | Module | Contents |
 |---|---|
-| `AirfoilCore` | `AirfoilPoints`; the abstract types `AirfoilDesign` and `DesignParameters`; the design interface (`get_DesignParameters`, `create_AirfoilDesign`, `perturb_DesignParameter`) |
+| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the abstract types `AirfoilDesign` and `DesignParameters` and the design interface (`get_DesignParameters`, `create_AirfoilDesign`, `perturb_DesignParameter`) |
 | `AirfoilCST` | CST parametrization: `CSTweights`, `CSTGeometry`, `AirfoilCSTDesign`, `airfoil_from_cst` |
 | `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign` |
 
@@ -50,6 +50,11 @@ d = AirfoilCSTDesign(cst, 100)
 
 w = get_DesignParameters(d)              # [wu; wl]
 d2 = create_AirfoilDesign(d, w .+ 0.01)  # same x stations, new weights
+
+# An airfoil from a contour: here NACA 2412, or read_airfoil("file.csv")
+ap = AirfoilPoints(naca4("2412")...)
+leading_edge(ap), trailing_edge(ap), chord(ap)
+x, y, n_upper = selig(ap)                # back to one Selig-ordered contour
 ```
 
 ## Documentation

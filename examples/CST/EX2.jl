@@ -8,7 +8,7 @@ NW0 = 20 #number of w0 to parametrize top and bottom
 N1 = 0.5
 N2 = 1.0
 
-ap0 = get_airfoil_coordinates(joinpath(@__DIR__, "..",fname))
+ap0 = AirfoilPoints(read_airfoil(joinpath(@__DIR__, "..",fname))...)
 
 (; xu, xl, yu, yl) = ap0
 

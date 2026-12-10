@@ -4,7 +4,6 @@ module AirfoilCST
 
 using LinearAlgebra
 using Optimization, OptimizationBBO
-using CSV, DataFrames
 using Parameters
 using AirfoilTools.AirfoilCore
 import ..AirfoilCore: perturb_DesignParameter, get_DesignParameters, create_AirfoilDesign
@@ -13,7 +12,6 @@ export CSTweights
 export CSTGeometry
 export AirfoilPoints
 export AirfoilCSTDesign
-export get_airfoil_coordinates
 export airfoil_from_cst
 
 export circle

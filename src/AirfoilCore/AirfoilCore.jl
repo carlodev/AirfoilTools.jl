@@ -1,46 +1,31 @@
 module AirfoilCore
 
+using LinearAlgebra
+using Downloads
+
+# airfoil points and their features
+export AirfoilPoints
+export selig, surface, leading_edge, trailing_edge, te_midpoint, chord, is_sharp, airfoil_name
+public is_clockwise
+
+# coordinate I/O and NACA airfoils
+export read_airfoil, write_airfoil_csv, dat_to_csv, from_url_to_csv, naca4
+public read_coordinates, parse_dat, airfoil_name_from_url
+
+# design frame
+export DesignFrame, to_design, to_physical, rotate
+
+# design interface
 export AirfoilDesign
 export DesignParameters
-export AirfoilPoints
-
 export get_DesignParameters
 export perturb_DesignParameter
 export create_AirfoilDesign
 
-abstract type AirfoilDesign end
-abstract type DesignParameters end
-
-
-function get_DesignParameters(x)
-    error("No method defined for object of type $(typeof(x))")
-end
-
-function perturb_DesignParameter(x)
-    error("No method defined for object of type $(typeof(x))")
-end
-
-function create_AirfoilDesign(x,b::Vector{Float64})
-    error("No method defined for object of type $(typeof(x))")
-
-end
-
-struct AirfoilPoints
-    xu::Vector{Float64}
-    xl::Vector{Float64}
-    yu::Vector{Float64}
-    yl::Vector{Float64}
-end
-
-
-function AirfoilPoints(v::Vector)
-    return AirfoilPoints(v,v,v,v)
-end
-
-function AirfoilPoints(xu::Vector,xl::Vector)
-    return AirfoilPoints(xu,xl,xu,xl)
-end
-
-
+include("AirfoilPoints.jl")
+include("Features.jl")
+include("IO.jl")
+include("Geometry.jl")
+include("Interface.jl")
 
 end

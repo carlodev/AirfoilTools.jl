@@ -106,13 +106,6 @@ function Base.zeros(v::Vector)
     return zeros(N)
 end
 
-function Base.similar(ap::AirfoilPoints)
-    nu=length(ap.xu)
-    nl=length(ap.xl)
-    AirfoilPoints(ap.xu,ap.xl,  Vector(undef, nu), Vector(undef, nl))
-end
-
-
 """
     ClassFunction(x::Vector{Float64},N1::Real,N2::Real)
 
@@ -190,36 +183,22 @@ end
 
 Generates a discretized airfoil shape from the given CST geometry definition.
 - `cst::CSTGeometry`: A struct containing the CST upper and lower weights, trailing edge displacement `dz`, and the class function parameters `N1`, `N2`.
-- `N::Int`: Number of intervals used for the surface discretization. The function will produce `N + 1` points spanning from the leading to the trailing edge.
+- `N::Int`: Number of intervals of the closed contour, even: `N + 1` points on a cosine grid, from the trailing edge
+  over the upper surface to the leading edge and back. Each surface gets `N/2 + 1` points, from the leading to the
+  trailing edge (the leading edge is on both).
 
 """
 function airfoil_from_cst(cst::CSTGeometry, N::Int64)
-    #  Create x coordinate
-    x=ones(N+1)
-    return airfoil_from_cst(cst, x)
-    return  anew
-
+    (N >= 4 && iseven(N)) || throw(ArgumentError("N must be even and at least 4, got $N"))
+    # cosine grid of the closed contour: x = 1 (TE) -> 0 (LE, at N/2 + 1) -> 1 (TE)
+    x = [0.5 * (cos(2pi / N * (i - 1)) + 1) for i in 1:N+1]
+    h = N ÷ 2 + 1
+    return airfoil_from_cst(cst, x[h:-1:1], x[h:end])
 end
 
+# The grid of N = length(x) - 1 intervals; the values of x are not used.
 function airfoil_from_cst(cst::CSTGeometry, x::Vector{Float64})
-    N = length(x)-1
-    #Zeta is used to have a better refinement close to trailing and leading edge
-    zeta=zeros(N+1)
-    for i=1:N+1
-        zeta[i]=2*pi/N*(i-1)
-        x[i]=0.5*(cos(zeta[i])+1)
-    end
-
-    zerind = findall(isapprox.(x,0.0))[1] # Used to separate upper and lower surfaces
-
-    #Here is important to dectect the orientation
-    xu= x[1:zerind-1] # Lower surface x-coordinates
-    xl = x[zerind:end] # Upper surface x-coordinates
-
-    anew = airfoil_from_cst(cst, xu, xl)
-
-    return  anew
-
+    return airfoil_from_cst(cst, length(x) - 1)
 end
 
 
@@ -227,7 +206,7 @@ end
 function airfoil_from_cst(airfoil_geometry::AirfoilPoints, cst::CSTGeometry)
     @unpack cstw,dz,N1,N2 = cst
     @unpack xu,xl = airfoil_geometry
-    anew = airfoil_from_cst(cstw.wu,cstw.wl,dz,xu, xl, N1, N2)
+    anew = airfoil_from_cst(cstw.wu,cstw.wl,dz,xu, xl, N1, N2; name = airfoil_geometry.name)
     return anew
 end
 
@@ -238,11 +217,11 @@ function airfoil_from_cst(cst::CSTGeometry, xu::Vector, xl::Vector)
     return anew
 end
 
-function airfoil_from_cst(wu::Vector,wl::Vector,dz::Real,xu::Vector, xl::Vector, N1::Real, N2::Real)
+function airfoil_from_cst(wu::Vector,wl::Vector,dz::Real,xu::Vector, xl::Vector, N1::Real, N2::Real; name::AbstractString = "")
 
     yl = compute_airfoil_y(wl,xl,N1,N2,-dz) # Call ClassShape function to determine lower surface y-coordinates
     yu = compute_airfoil_y(wu,xu,N1,N2,dz)  # Call ClassShape function to determine upper surface y-coordinates
-    anew = AirfoilPoints(xu,xl,yu,yl)
+    anew = AirfoilPoints(xu,yu,xl,yl; name)
     return anew
 
 end

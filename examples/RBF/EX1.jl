@@ -9,7 +9,7 @@ We are fixing the points on the bottom side of the airfoil.
 
 fname = "DU89.csv" #airfoil coordinates to load
 
-ap0 = get_airfoil_coordinates(joinpath(@__DIR__, "..", fname))
+ap0 = AirfoilPoints(read_airfoil(joinpath(@__DIR__, "..", fname))...)
 
 
 model0 =  AirfoilPoints2vv(ap0)
