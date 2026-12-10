@@ -4,18 +4,12 @@ using AirfoilTools
 using Plots
 
 fname = "DU89.csv" #"n0012.csv"
-NW0 = 20 #number of w0 to parametrize top and bottom
-N1 = 0.5
-N2 = 1.0
+NW = 20 # CST weights per surface
 
 ap0 = AirfoilPoints(read_airfoil(joinpath(@__DIR__, "..",fname))...)
 
-(; xu, xl, yu, yl) = ap0
-
-# CST approximation of the airfoil
-cst0 = CSTGeometry(cstw=CSTweights(NW0,0.1), dz=0.0, N1=N1, N2=N2)
-cst1 = CSTGeometry(ap0, cst0)
-ap1 = airfoil_from_cst(ap0, cst1)
+# CST approximation of the airfoil: least-squares fit, at the points of ap0
+ap1 = airfoil_points(CSTDesign(ap0, NW))
 
 function offset_ribbon(x, y, δ)
     n = length(x)
@@ -53,9 +47,8 @@ function offset_ribbon(x, y, δ)
 
     return (x_plus, y_plus, x_minus, y_minus)
 end
-# Concatenate upper and reversed lower coordinates (assuming airfoil is closed)
-x_all = vcat(xu, xl)
-y_all = vcat(yu, yl)
+# The closed contour, in Selig order (TE -> upper surface -> LE -> lower surface -> TE)
+x_all, y_all, _ = selig(ap0)
 
 # Compute offset ribbon
 δ = 0.005

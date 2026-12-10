@@ -1,0 +1,78 @@
+# The CST design: weights, trailing-edge offset, class exponents, and the points they give at fixed stations
+
+"""
+    CSTDesign{T} <: AirfoilDesign
+
+A CST airfoil (Kulfan) in the design frame (unit chord, LE at (0, 0)). Fields:
+- `wu`, `wl`: the weights of the upper and the lower surface;
+- `dz`: the trailing-edge offset, `+dz` on the upper and `-dz` on the lower surface (half the TE thickness);
+- `N1`, `N2`: the class function exponents;
+- `ap`: the points, an `AirfoilPoints` whose x values are the stations of the design.
+
+Each surface is `y(x) = C(x) Σᵢ wᵢ Bᵢ(x) ± dz x`, see [`cst_basis`](@ref). The design vector is
+`parameters(d) == [wu; wl]`, and [`with_parameters`](@ref) evaluates new weights at the same stations.
+
+Constructors:
+- `CSTDesign(wu, wl, xu, xl; dz = 0, N1 = 0.5, N2 = 1, name = "")`: at the stations `xu`, `xl`, from 0 to 1;
+- `CSTDesign(wu, wl, N = 200; dz, N1, N2, name)`: on a cosine grid of `N + 1` contour points (`N` even), so
+  `N/2 + 1` points per surface;
+- `CSTDesign(ap::AirfoilPoints, nu, nl = nu; N1, N2)`: fitted to the airfoil `ap` by least squares
+  ([`cst_fit`](@ref)), with `nu` upper and `nl` lower weights, at the stations of `ap`. The fit is done in the
+  design frame of `ap` ([`DesignFrame`](@ref)), and `dz` is half the TE thickness there;
+- `CSTDesign(d::CSTDesign, N)`: the same airfoil on a cosine grid of `N + 1` points, for example to refine a fit.
+
+```julia
+d = CSTDesign([0.17, 0.20, 0.22], [-0.17, -0.10, -0.12], 100)
+f = CSTDesign(AirfoilPoints(read_airfoil("e387.csv")...), 8)    # 8 + 8 weights
+fine = CSTDesign(f, 400)
+```
+"""
+struct CSTDesign{T<:Real} <: AirfoilDesign
+    wu::Vector{T}
+    wl::Vector{T}
+    dz::T
+    N1::Float64
+    N2::Float64
+    ap::AirfoilPoints{T}
+end
+
+function CSTDesign(wu::AbstractVector{<:Real}, wl::AbstractVector{<:Real},
+                   xu::AbstractVector{<:Real}, xl::AbstractVector{<:Real};
+                   dz::Real = 0, N1::Real = 0.5, N2::Real = 1, name::AbstractString = "")
+    yu = cst_basis(xu, length(wu), N1, N2) * wu .+ dz .* xu
+    yl = cst_basis(xl, length(wl), N1, N2) * wl .- dz .* xl
+    ap = AirfoilPoints(xu, yu, xl, yl; name)
+    T = eltype(ap.xu)
+    return CSTDesign{T}(Vector{T}(wu), Vector{T}(wl), T(dz), N1, N2, ap)
+end
+
+function CSTDesign(wu::AbstractVector{<:Real}, wl::AbstractVector{<:Real}, N::Integer = 200; kwargs...)
+    (N >= 4 && iseven(N)) || throw(ArgumentError("N must be even and at least 4, got $N"))
+    x = cosine_stations(N ÷ 2)
+    return CSTDesign(wu, wl, x, x; kwargs...)
+end
+
+function CSTDesign(ap::AirfoilPoints, nu::Integer, nl::Integer = nu; N1::Real = 0.5, N2::Real = 1)
+    a = to_design(DesignFrame(ap), ap)
+    dz = (a.yu[end] - a.yl[end]) / 2
+    wu = cst_fit(a.xu, a.yu, nu; dz, N1, N2)
+    wl = cst_fit(a.xl, a.yl, nl; dz = -dz, N1, N2)
+    return CSTDesign(wu, wl, a.xu, a.xl; dz, N1, N2, name = a.name)
+end
+
+CSTDesign(d::CSTDesign, N::Integer) = CSTDesign(d.wu, d.wl, N; d.dz, d.N1, d.N2, name = d.ap.name)
+
+Base.show(io::IO, d::CSTDesign) =
+    print(io, "CSTDesign(", length(d.wu), " + ", length(d.wl), " weights, dz = ", d.dz, ", ", d.ap, ")")
+
+# design interface
+
+parameters(d::CSTDesign) = [d.wu; d.wl]
+nparameters(d::CSTDesign) = length(d.wu) + length(d.wl)
+airfoil_points(d::CSTDesign) = d.ap
+
+function with_parameters(d::CSTDesign, w::AbstractVector{<:Real})
+    length(w) == nparameters(d) || throw(DimensionMismatch("the design has $(nparameters(d)) parameters, got $(length(w))"))
+    nu = length(d.wu)
+    return CSTDesign(w[1:nu], w[nu+1:end], d.ap.xu, d.ap.xl; d.dz, d.N1, d.N2, name = d.ap.name)
+end

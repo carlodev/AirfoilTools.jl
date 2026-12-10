@@ -1,0 +1,96 @@
+# CST airfoils
+
+The class-shape transformation (CST, [Kulfan 2008](https://doi.org/10.2514/1.29958)) describes each surface as
+
+```math
+y(x) = C(x) \sum_{i=1}^{n} w_i B_i(x) \pm x\, d_z, \qquad C(x) = x^{N_1} (1 - x)^{N_2},
+```
+
+where ``B_i`` are the Bernstein polynomials of degree ``n - 1`` and the ``w_i`` are the weights. The default
+exponents ``N_1 = 0.5``, ``N_2 = 1`` give a round nose and a pointed tail. ``d_z`` is half the thickness of the
+trailing edge: ``+d_z`` on the upper surface and ``-d_z`` on the lower one. The airfoil lives in the design frame:
+unit chord, LE at the origin.
+
+The surface is linear in the weights: ``y = A w + x\, d_z``, where `A = cst_basis(x, n, N1, N2)`. Column ``i`` of
+`A` is ``\partial y / \partial w_i``. The same matrix evaluates the airfoil and fits it.
+
+## A CST airfoil
+
+`CSTDesign(wu, wl, N)` evaluates the weights on a cosine grid of `N + 1` contour points (`N` even), clustered at the
+LE and the TE:
+
+```@example cst
+using AirfoilTools
+
+d = CSTDesign([0.17, 0.20, 0.22, 0.18], [-0.17, -0.10, -0.12, -0.05], 100; dz = 0.002)
+```
+
+The points are an [`AirfoilPoints`](airfoils.md). `selig` gives the closed contour, and `write_airfoil_csv` writes
+it:
+
+```@example cst
+ap = airfoil_points(d)
+x, y, i_le = selig(ap)
+(x[1], y[1]), (x[i_le], y[i_le]), (x[end], y[end])
+```
+
+`CSTDesign(wu, wl, xu, xl)` evaluates the weights at given stations instead, from 0 to 1, one vector per surface.
+
+## Fitting an airfoil
+
+`CSTDesign(ap, nu, nl)` fits `nu` upper and `nl` lower weights to the airfoil `ap`, at its own points. The fit is a
+linear least-squares problem, so it is exact and fast, and needs no optimizer or starting guess. It works in the
+design frame of `ap`, so the chord, position and pitch of `ap` do not matter, and `dz` is half the thickness of its
+TE.
+
+The error of the fit on NACA 0012 (sharp TE, 201 points) against the number of weights per surface, in chords. The
+largest error is at the nose:
+
+```@example cst
+naca = AirfoilPoints(naca4("0012")...)
+[(n, maximum(abs, CSTDesign(naca, n).ap.yu - naca.yu)) for n in (4, 6, 8, 10)]
+```
+
+A fit also smooths and refines coarse or noisy data: fit a few weights, then evaluate them on a fine grid with
+`CSTDesign(d, N)`.
+
+```@example cst
+coarse = AirfoilPoints(naca4("2412"; n = 15)...)      # 31 points
+fine = CSTDesign(CSTDesign(coarse, 6, 4), 300)         # 6 + 4 weights, 301 points
+```
+
+## As a design
+
+A `CSTDesign` is an `AirfoilDesign`, and its design vector is the weights, upper first: `parameters(d) == [wu; wl]`.
+`with_parameters(d, w)` is the same design with the weights `w`, evaluated at the same stations as `d`. It is a pure
+function of `w`, so the result does not depend on the weights `d` had.
+
+```@example cst
+w = parameters(d)
+d2 = with_parameters(d, w .+ 0.01)
+d2.ap.xu == d.ap.xu, nparameters(d2)
+```
+
+The points are generic in the element type of `w`, so ForwardDiff differentiates through them:
+
+```julia
+using ForwardDiff
+J = ForwardDiff.jacobian(w -> airfoil_points(with_parameters(d, w)).yu, w)   # == cst_basis(d.ap.xu, 4)
+```
+
+The v1 names still work: `get_DesignParameters` is `parameters`, `create_AirfoilDesign` is `with_parameters`, and
+`perturb_DesignParameter(d, i, δ)` adds `δ` to weight `i`.
+
+## Coming from AirfoilGmsh
+
+AirfoilGmsh's CST functions map to `CSTDesign` as follows. Note that `CSTDesign` takes the upper weights first.
+
+| AirfoilGmsh | AirfoilTools |
+|:------------|:-------------|
+| `CST_airfoil(wl, wu, dz, N)` | `selig(CSTDesign(wu, wl, N; dz).ap)[1:2]` |
+| `cst2csv(wl, wu, dz, N; airfoil_name)` | `write_airfoil_csv("$(airfoil_name)_CST.csv", CSTDesign(wu, wl, N; dz).ap)` |
+| `cst_fit(x, y, n; dz, N1, N2)` | `cst_fit(x, y, n; dz, N1, N2)` |
+| `increase_resolution_airfoil(file, N; n_upper, n_lower)` | `CSTDesign(CSTDesign(AirfoilPoints(read_airfoil(file)...), n_upper, n_lower), N)` |
+
+`increase_resolution_airfoil` used `dz = 0` unless told otherwise. `CSTDesign(ap, nu, nl)` takes `dz` from the TE of
+the airfoil.

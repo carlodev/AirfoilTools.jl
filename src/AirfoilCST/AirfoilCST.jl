@@ -1,30 +1,21 @@
 module AirfoilCST
 
-#Inspired by the paper "Universal Parametric Geometry Representation Method", Brenda M. Kulfan, 10.2514/1.29958
+# CST (class-shape transformation) airfoils: B. M. Kulfan, "Universal Parametric Geometry Representation Method",
+# J. Aircraft 45(1), 2008, doi:10.2514/1.29958
 
-using LinearAlgebra
-using Optimization, OptimizationBBO
-using Parameters
-using AirfoilTools.AirfoilCore
-import ..AirfoilCore: perturb_DesignParameter, get_DesignParameters, create_AirfoilDesign
+using ..AirfoilCore
+import ..AirfoilCore: parameters, nparameters, with_parameters, airfoil_points
 
-export CSTweights
-export CSTGeometry
-export AirfoilPoints
-export AirfoilCSTDesign
-export airfoil_from_cst
-
+export CSTDesign, cst_fit
+public cst_basis
 export circle
-export NACA00
-export CST_NACA0012
 
-export perturb_DesignParameter
-export get_DesignParameters
-export create_AirfoilDesign
+# deprecated
+export CSTweights, CSTGeometry
 
-include("SpaceCST.jl")
-include("ComputeCST.jl")
+include("CST.jl")
+include("CSTDesign.jl")
 include("GeometryShapes.jl")
-include("PerturbationCST.jl")
+include("Deprecated.jl")
 
 end

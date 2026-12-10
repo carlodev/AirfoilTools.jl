@@ -57,7 +57,7 @@ end
 @testset "RBF design on a CST airfoil" begin
     wu = [0.17, 0.20, 0.22, 0.18, 0.20, 0.15]
     wl = [-0.17, -0.10, -0.12, -0.05, -0.08, -0.06]
-    ap = AirfoilCSTDesign(CSTGeometry(cstw = CSTweights(wu, wl)), 40).ap
+    ap = CSTDesign(wu, wl, 40).ap
     xc = [0.2, 0.5, 0.8]
     R = 0.5
     rbfg = RBFGeometry(ControlPoints(xc, xc), RBFFunctionLocalSupport(RBF_CP4, R))

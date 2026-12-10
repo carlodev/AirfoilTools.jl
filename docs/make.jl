@@ -13,6 +13,8 @@ makedocs(
     ),
     pages = [
         "Home" => "index.md",
+        "Airfoil points" => "airfoils.md",
+        "CST airfoils" => "cst.md",
         "API reference" => "api.md",
     ],
 )

@@ -33,8 +33,8 @@ Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
 
 | Module | Contents |
 |---|---|
-| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the abstract types `AirfoilDesign` and `DesignParameters` and the design interface (`get_DesignParameters`, `create_AirfoilDesign`, `perturb_DesignParameter`) |
-| `AirfoilCST` | CST parametrization: `CSTweights`, `CSTGeometry`, `AirfoilCSTDesign`, `airfoil_from_cst` |
+| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the design interface (`AirfoilDesign`, `parameters`, `with_parameters`, `airfoil_points`) |
+| `AirfoilCST` | CST parametrization: `CSTDesign` (from weights, or fitted to an airfoil by least squares), `cst_fit`, `cst_basis` |
 | `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign` |
 
 `using AirfoilTools` exports the names of all three modules.
@@ -44,22 +44,24 @@ Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
 ```julia
 using AirfoilTools
 
-# CST airfoil: three weights per side, 101 points on a cosine grid
-cst = CSTGeometry(cstw = CSTweights([0.17, 0.20, 0.22], [-0.17, -0.10, -0.12]))
-d = AirfoilCSTDesign(cst, 100)
+# CST airfoil: three weights per surface, 101 points on a cosine grid
+d = CSTDesign([0.17, 0.20, 0.22], [-0.17, -0.10, -0.12], 100)
 
-w = get_DesignParameters(d)              # [wu; wl]
-d2 = create_AirfoilDesign(d, w .+ 0.01)  # same x stations, new weights
+w = parameters(d)                        # [wu; wl]
+d2 = with_parameters(d, w .+ 0.01)       # same x stations, new weights
 
 # An airfoil from a contour: here NACA 2412, or read_airfoil("file.csv")
 ap = AirfoilPoints(naca4("2412")...)
 leading_edge(ap), trailing_edge(ap), chord(ap)
-x, y, n_upper = selig(ap)                # back to one Selig-ordered contour
+x, y, i_le = selig(ap)                   # back to one Selig-ordered contour
+
+# Its CST fit: 8 weights per surface, by least squares
+f = CSTDesign(ap, 8)
 ```
 
 ## Documentation
 
-The [documentation](https://carlodev.github.io/AirfoilTools.jl/dev/) has the API reference. To build it locally:
+The [documentation](https://carlodev.github.io/AirfoilTools.jl/dev/) has guides on airfoil points and CST airfoils, and the API reference. To build it locally:
 
 ```
 julia --project=docs -e "using Pkg; Pkg.instantiate()"

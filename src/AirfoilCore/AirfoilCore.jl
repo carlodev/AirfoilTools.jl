@@ -15,12 +15,9 @@ public read_coordinates, parse_dat, airfoil_name_from_url
 # design frame
 export DesignFrame, to_design, to_physical, rotate
 
-# design interface
-export AirfoilDesign
-export DesignParameters
-export get_DesignParameters
-export perturb_DesignParameter
-export create_AirfoilDesign
+# design interface (v2), and the v1 names
+export AirfoilDesign, DesignParameters, parameters, nparameters, with_parameters, airfoil_points
+export get_DesignParameters, perturb_DesignParameter, create_AirfoilDesign
 
 include("AirfoilPoints.jl")
 include("Features.jl")
