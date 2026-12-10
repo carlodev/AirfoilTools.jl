@@ -207,13 +207,15 @@ end
     g = ForwardDiff.gradient(w -> area(airfoil_points(with_design_parameters(d, w))), w0)
     @test g ≈ [(area(with_design_parameters(d, w0 .+ 1e-6 .* (1:10 .== i)).ap) - area(d.ap)) / 1e-6 for i in 1:10] rtol = 1e-6
 
-    # bounds, VMSAdjoint's rule (lower surface mirrored)
+    # bounds: a narrow box at the nose, VMSAdjoint's absolute box elsewhere (lower surface mirrored)
     lb, ub = default_bounds(d)
-    @test lb == [fill(0.08, 3); fill(-0.15, 3); fill(-0.5, 4)]
-    @test ub == [fill(0.5, 6); fill(-0.08, 3); 0.15]
-    @test all(default_bounds(CSTDesign(WU, WL, 40))[1] .<= [WU; WL] .<= default_bounds(CSTDesign(WU, WL, 40))[2])
+    nose, rest = [1, 2, 3, 7, 8, 9], [4, 5, 6, 10]
+    @test lb[nose] ≈ w0[nose] .- 0.03 && ub[nose] ≈ w0[nose] .+ 0.03
+    @test lb[rest] == [-0.15, -0.15, -0.15, -0.5] && ub[rest] == [0.5, 0.5, 0.5, 0.15]
+    @test all(lb .< w0 .< ub)                                                  # the NACA 2412 fit is inside
+    @test default_bounds(d; Δnose = 0.01)[2][nose] ≈ w0[nose] .+ 0.01
     @test length.(default_bounds(CSTDesign([0.2, 0.2], [-0.2], 40))) == (3, 3)   # fewer than 3 weights per side
-    @test_throws ArgumentError default_bounds(d; nose = 0.6)
+    @test_throws ArgumentError default_bounds(d; Δnose = 0)
 end
 
 @testset "many weights, other element types" begin

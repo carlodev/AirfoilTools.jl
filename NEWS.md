@@ -78,7 +78,7 @@ An integration refactor is in progress. Every breaking rename is listed here as 
 - **The design interface v2**, for CST and RBF designs (guide: "Design interface"):
   - `design_parameters(d)`, `with_design_parameters(d, w)` (a pure function of `w`, at the stations of `d`) and `airfoil_points(d)`;
   - `design_frame(d)`: the unit-chord frame of the parametrization (default: from the points);
-  - `default_bounds(d; kwargs...) -> (lb, ub)`: the rules of VMSAdjoint's `bounds_w`, with its defaults as keywords. For CST the lower surface is mirrored, as `bounds_w` documents: its first three weights are at most `-nose` (`bounds_w` allowed `+nose` for the first one);
+  - `default_bounds(d; kwargs...) -> (lb, ub)`: after VMSAdjoint's `bounds_w`. RBF: its rule and defaults. CST: the three nose weights of each surface stay within `±Δnose` (0.03) of the weights of `d`, so the leading edge changes little; the others keep `bounds_w`'s absolute box (`[-cross, upper]` upper, `[lower, cross]` lower). The lower surface mirrors the upper one (`bounds_w` gave its first weight the upper bound `+nose`, against its own docstring), and the nose box replaces the absolute minimum `nose` (0.08), which excluded the fitted NACA 2412;
   - `parameter_side(d, i)`: `:top` or `:bottom`;
   - `surface_velocity(d, i, side)`, with `side` one of `:top`, `:bottom`, `:base`: ``∂y/∂w_i`` in the design frame, as a function of the chordwise station (of `η ∈ [0, 1]` along the base). Exact for CST (column `i` of `cst_basis`) and RBF (the morph of a unit move); a central finite difference for any other design.
   - `test/test_conformance.jl` checks the contract for every design, on a sharp and a blunt trailing edge.

@@ -112,7 +112,8 @@ J = ForwardDiff.jacobian(w -> airfoil_points(with_design_parameters(d, w)).yu, w
 ```
 
 Weight `i` moves its own surface by `C(x)·Bᵢ(x)`, exactly: that is `surface_velocity(d, i, :top)` (or `:bottom`).
-`dz` is fixed, so the base never moves. `default_bounds(d)` gives VMSAdjoint's box for the weights. The
+`dz` is fixed, so the base never moves. `default_bounds(d)` lets the three nose weights of each surface move by
+`±Δnose` (0.03) only, and the others within VMSAdjoint's box. The
 [design interface](designs.md) has the full contract, and the deprecated v1 names.
 
 ## Coming from AirfoilGmsh

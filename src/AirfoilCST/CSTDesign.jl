@@ -107,17 +107,21 @@ function surface_velocity(d::CSTDesign{T}, i::Integer, side::Symbol) where {T}
 end
 
 """
-    default_bounds(d::CSTDesign; upper = 0.5, lower = -0.5, nose = 0.08, cross = 0.15) -> (lb, ub)
+    default_bounds(d::CSTDesign; Δnose = 0.03, upper = 0.5, lower = -0.5, cross = 0.15) -> (lb, ub)
 
-Bounds on the weights, the rule of VMSAdjoint's `bounds_w`:
-- upper surface: the first three weights in `[nose, upper]` (they keep a round nose), the others in `[-cross, upper]`
-  (they may cross zero, by `cross`);
-- lower surface, mirrored: the first three in `[lower, -nose]`, the others in `[lower, cross]`.
+Bounds on the weights, after VMSAdjoint's `bounds_w`, with the lower surface mirroring the upper one:
+- at the nose, the first three weights of each surface stay within `±Δnose` of their values in `d`, so the leading
+  edge changes little (the first weight sets its radius, `w₁²/2`);
+- the other weights lie in `[-cross, upper]` on the upper surface and in `[lower, cross]` on the lower one: they may
+  cross zero, by `cross`.
+
+The nose box contains `d`; check the other weights with `all(lb .<= design_parameters(d) .<= ub)`.
 """
-function default_bounds(d::CSTDesign; upper::Real = 0.5, lower::Real = -0.5, nose::Real = 0.08, cross::Real = 0.15)
-    (nu, nl), k = (length(d.wu), length(d.wl)), 3
-    lb = [fill(nose, min(k, nu)); fill(-cross, max(nu - k, 0)); fill(lower, nl)]
-    ub = [fill(upper, nu); fill(-nose, min(k, nl)); fill(cross, max(nl - k, 0))]
-    all(lb .< ub) || throw(ArgumentError("empty bounds: check upper > nose > 0 > -nose > lower and cross > 0"))
+function default_bounds(d::CSTDesign; Δnose::Real = 0.03, upper::Real = 0.5, lower::Real = -0.5, cross::Real = 0.15)
+    w, (nu, nl) = design_parameters(d), (length(d.wu), length(d.wl))
+    lb, ub = [fill(-cross, nu); fill(lower, nl)], [fill(upper, nu); fill(cross, nl)]
+    nose = [1:min(3, nu); nu .+ (1:min(3, nl))]       # the first three weights of each surface
+    lb[nose], ub[nose] = w[nose] .- Δnose, w[nose] .+ Δnose
+    all(lb .< ub) || throw(ArgumentError("empty bounds: check Δnose > 0, upper > 0 > lower and cross > 0"))
     return float.(lb), float.(ub)
 end
