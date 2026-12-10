@@ -1,6 +1,14 @@
-# AirfoilTools.jl
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/logo-dark.svg">
+    <img src="docs/src/assets/logo.svg" width="520" alt="AirfoilTools.jl">
+  </picture>
+</p>
 
-[![CI](https://github.com/carlodev/AirfoilTools.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/carlodev/AirfoilTools.jl/actions/workflows/CI.yml)
+<p align="center">
+  <a href="https://github.com/carlodev/AirfoilTools.jl/actions/workflows/CI.yml?query=branch%3Amaster"><img src="https://github.com/carlodev/AirfoilTools.jl/actions/workflows/CI.yml/badge.svg?branch=master" alt="CI"></a>
+  <a href="https://carlodev.github.io/AirfoilTools.jl/dev/"><img src="https://img.shields.io/badge/docs-dev-blue.svg" alt="Docs dev"></a>
+</p>
 
 Lightweight airfoil geometry and shape parametrization in Julia:
 - airfoil point sets;
@@ -41,6 +49,15 @@ d = AirfoilCSTDesign(cst, 100)
 
 w = get_DesignParameters(d)              # [wu; wl]
 d2 = create_AirfoilDesign(d, w .+ 0.01)  # same x stations, new weights
+```
+
+## Documentation
+
+The [documentation](https://carlodev.github.io/AirfoilTools.jl/dev/) has the API reference. To build it locally:
+
+```
+julia --project=docs -e "using Pkg; Pkg.instantiate()"
+julia --project=docs docs/make.jl
 ```
 
 ## Examples

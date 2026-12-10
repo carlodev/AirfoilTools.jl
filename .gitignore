@@ -2,3 +2,4 @@ Manifest*.toml
 .vscode/
 CLAUDE.md
 INTEGRATION.md
+docs/build/
