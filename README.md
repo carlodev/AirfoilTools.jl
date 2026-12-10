@@ -8,6 +8,7 @@
 <p align="center">
   <a href="https://github.com/carlodev/AirfoilTools.jl/actions/workflows/CI.yml?query=branch%3Amaster"><img src="https://github.com/carlodev/AirfoilTools.jl/actions/workflows/CI.yml/badge.svg?branch=master" alt="CI"></a>
   <a href="https://carlodev.github.io/AirfoilTools.jl/dev/"><img src="https://img.shields.io/badge/docs-dev-blue.svg" alt="Docs dev"></a>
+  <a href="https://codecov.io/gh/carlodev/AirfoilTools.jl"><img src="https://codecov.io/gh/carlodev/AirfoilTools.jl/branch/master/graph/badge.svg" alt="Coverage"></a>
 </p>
 
 Lightweight airfoil geometry and shape parametrization in Julia:
