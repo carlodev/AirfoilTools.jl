@@ -1,9 +1,7 @@
-using Revise
+# Plot the DU89 airfoil inside a ±δ ribbon, with its CST approximation.
+# Run from the repository root: julia --project=examples examples/CST/EX2.jl
 using AirfoilTools
-using AirfoilTools
-using Parameters
-using Plots, CSV, DataFrames
-using LinearAlgebra
+using Plots
 
 fname = "DU89.csv" #"n0012.csv"
 NW0 = 20 #number of w0 to parametrize top and bottom
@@ -12,7 +10,12 @@ N2 = 1.0
 
 ap0 = get_airfoil_coordinates(joinpath(@__DIR__, "..",fname))
 
-@unpack xu,xl,yu,yl = ap0
+(; xu, xl, yu, yl) = ap0
+
+# CST approximation of the airfoil
+cst0 = CSTGeometry(cstw=CSTweights(NW0,0.1), dz=0.0, N1=N1, N2=N2)
+cst1 = CSTGeometry(ap0, cst0)
+ap1 = airfoil_from_cst(ap0, cst1)
 
 function offset_ribbon(x, y, δ)
     n = length(x)
@@ -75,9 +78,6 @@ function plot_airfoil_with_ribbon(x, y, x_plus, y_plus, x_minus, y_minus; δ=0.0
 end
 
 
-
-
-plotly()
 plot_airfoil_with_ribbon(x_all, y_all, x_plus, y_plus, x_minus, y_minus; δ=δ)
 plot!(ap1.xu, ap1.yu, label="CST approximation",linecolor=:red)
 plot!(ap1.xl, ap1.yl, label=false, linecolor=:red)

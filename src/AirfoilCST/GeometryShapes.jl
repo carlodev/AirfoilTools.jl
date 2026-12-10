@@ -2,7 +2,7 @@
 """
     circle(x; diameter=1.0)
 
-It return the equation of a circle with the center in `[-diameter/2, 0.0]`.
+Upper half of the circle through the origin with its center at `[diameter/2, 0.0]`: `y = sqrt(r² - (x - r)²)` with `r = diameter/2`.
 """
 function circle(x; diameter=1.0)
     rr = 0.5*diameter

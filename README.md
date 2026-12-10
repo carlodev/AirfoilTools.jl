@@ -1,0 +1,63 @@
+# AirfoilTools.jl
+
+[![CI](https://github.com/carlodev/AirfoilTools.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/carlodev/AirfoilTools.jl/actions/workflows/CI.yml)
+
+Lightweight airfoil geometry and shape parametrization in Julia:
+- airfoil point sets;
+- CST (Kulfan) parametrization;
+- RBF morphing.
+
+AirfoilTools is the geometry core of a shape-optimization pipeline, and runs on every MPI rank of the optimizer. So it depends only on Julia standard libraries, and its geometry kernels are meant to work with ForwardDiff.
+
+> **Status:** under active refactoring. The API will change before the first registered release. Breaking changes are listed in [NEWS.md](NEWS.md).
+
+## Installation
+
+AirfoilTools is not registered yet. It requires Julia 1.12 and is tested on 1.12.6.
+
+```julia
+using Pkg
+Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
+```
+
+## Modules
+
+| Module | Contents |
+|---|---|
+| `AirfoilCore` | `AirfoilPoints`; the abstract types `AirfoilDesign` and `DesignParameters`; the design interface (`get_DesignParameters`, `create_AirfoilDesign`, `perturb_DesignParameter`) |
+| `AirfoilCST` | CST parametrization: `CSTweights`, `CSTGeometry`, `AirfoilCSTDesign`, `airfoil_from_cst` |
+| `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign` |
+
+`using AirfoilTools` exports the names of all three modules.
+
+## Quick start
+
+```julia
+using AirfoilTools
+
+# CST airfoil: three weights per side, 101 points on a cosine grid
+cst = CSTGeometry(cstw = CSTweights([0.17, 0.20, 0.22], [-0.17, -0.10, -0.12]))
+d = AirfoilCSTDesign(cst, 100)
+
+w = get_DesignParameters(d)              # [wu; wl]
+d2 = create_AirfoilDesign(d, w .+ 0.01)  # same x stations, new weights
+```
+
+## Examples
+
+The scripts in `examples/` have their own environment, because they use Plots:
+
+```
+julia --project=examples -e "using Pkg; Pkg.instantiate()"
+julia --project=examples examples/CST/EX1.jl
+```
+
+## Tests
+
+```
+julia --project -e "using Pkg; Pkg.test()"
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

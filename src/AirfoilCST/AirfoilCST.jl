@@ -4,7 +4,7 @@ module AirfoilCST
 
 using LinearAlgebra
 using Optimization, OptimizationBBO
-using XLSX, CSV, DataFrames,FileIO
+using CSV, DataFrames
 using Parameters
 using AirfoilTools.AirfoilCore
 import ..AirfoilCore: perturb_DesignParameter, get_DesignParameters, create_AirfoilDesign

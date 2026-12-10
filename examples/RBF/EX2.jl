@@ -1,6 +1,6 @@
-using Revise
+# RBF design with 10 control points per side on the DU89 airfoil.
+# Run from the repository root: julia --project=examples examples/RBF/EX2.jl
 using AirfoilTools
-using LinearAlgebra
 using Plots
 
 
