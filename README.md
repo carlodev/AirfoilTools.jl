@@ -33,7 +33,7 @@ Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
 
 | Module | Contents |
 |---|---|
-| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the design interface (`AirfoilDesign`, `parameters`, `with_parameters`, `airfoil_points`) |
+| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the design interface (`AirfoilDesign`, `design_parameters`, `with_design_parameters`, `airfoil_points`) |
 | `AirfoilCST` | CST parametrization: `CSTDesign` (from weights, or fitted to an airfoil by least squares), `cst_fit`, `cst_basis` |
 | `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign` |
 
@@ -47,8 +47,11 @@ using AirfoilTools
 # CST airfoil: three weights per surface, 101 points on a cosine grid
 d = CSTDesign([0.17, 0.20, 0.22], [-0.17, -0.10, -0.12], 100)
 
-w = parameters(d)                        # [wu; wl]
-d2 = with_parameters(d, w .+ 0.01)       # same x stations, new weights
+w = design_parameters(d)                   # [wu; wl]
+d2 = with_design_parameters(d, w .+ 0.01)  # same x stations, new weights
+
+# The trailing edge is sharp by default; dz is half its thickness
+b = CSTDesign([0.17, 0.20, 0.22], [-0.17, -0.10, -0.12], 100; dz = 0.0025)
 
 # An airfoil from a contour: here NACA 2412, or read_airfoil("file.csv")
 ap = AirfoilPoints(naca4("2412")...)

@@ -23,7 +23,7 @@ Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
 
 | Module | Contents |
 |:-------|:---------|
-| `AirfoilCore` | [`AirfoilPoints`](airfoils.md) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the design interface (`AirfoilDesign`, `parameters`, `with_parameters`, `airfoil_points`) |
+| `AirfoilCore` | [`AirfoilPoints`](airfoils.md) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame` and `rotate`; the design interface (`AirfoilDesign`, `design_parameters`, `with_design_parameters`, `airfoil_points`) |
 | `AirfoilCST` | [CST parametrization](cst.md): `CSTDesign`, `cst_fit`, `cst_basis` |
 | `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign` |
 
@@ -37,13 +37,13 @@ A CST airfoil with three weights per surface, on a cosine grid of 101 points:
 using AirfoilTools
 
 d = CSTDesign([0.17, 0.20, 0.22], [-0.17, -0.10, -0.12], 100)
-w = parameters(d)                        # [wu; wl]
+w = design_parameters(d)                   # [wu; wl]
 ```
 
 A new design with shifted weights, at the same x stations:
 
 ```@example quickstart
-d2 = with_parameters(d, w .+ 0.01)
+d2 = with_design_parameters(d, w .+ 0.01)
 maximum(d2.ap.yu - d.ap.yu)
 ```
 

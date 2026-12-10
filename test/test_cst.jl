@@ -68,14 +68,14 @@ end
 
     # ... and so does the design fit, with dz = half the TE thickness
     f = CSTDesign(d.ap, 6, 4)
-    @test parameters(f) ≈ [WU; WL] atol = 1e-10
+    @test design_parameters(f) ≈ [WU; WL] atol = 1e-10
     @test f.dz ≈ 0.003
     @test f.ap ≈ d.ap atol = 1e-14
 
     # in the design frame: the same weights for the airfoil scaled, pitched and moved
     frame = DesignFrame((0.3, -0.2), 2.0, deg2rad(-10))
     g = CSTDesign(to_physical(frame, d.ap), 6, 4)
-    @test parameters(g) ≈ [WU; WL] atol = 1e-9
+    @test design_parameters(g) ≈ [WU; WL] atol = 1e-9
     @test g.dz ≈ 0.003
     @test g.ap ≈ d.ap atol = 1e-12
 
@@ -94,6 +94,36 @@ end
     f = CSTDesign(n12, 8)
     @test f.dz ≈ 0.00126 rtol = 1e-3
     @test maximum(abs, [f.ap.yu - n12.yu; f.ap.yl - n12.yl]) < 2e-4
+end
+
+@testset "sharp or blunt trailing edge" begin
+    # from weights: dz = 0 is sharp; dz > 0 is blunt, with the TE points at (1, ±dz)
+    @test is_sharp(CSTDesign(WU, WL, 100).ap)
+    @test trailing_edge(CSTDesign(WU, WL, 100; dz = 0.0025).ap) == [(1.0, 0.0025), (1.0, -0.0025)]
+    @test_throws ArgumentError CSTDesign(WU, WL, 100; dz = -0.001)
+
+    # from a blunt airfoil with a slanted base (NACA 6422, 0.45 % thick): keep, close or set its TE
+    ap = AirfoilPoints(read_airfoil(joinpath(DATA, "NACA6422.csv"))...)
+    a = to_design(DesignFrame(ap), ap)
+    keep = CSTDesign(ap, 8)
+    @test keep.dz ≈ (a.yu[end] - a.yl[end]) / 2
+    @test keep.dz ≈ 0.002265 rtol = 1e-3
+    @test trailing_edge(keep.ap) == [(1.0, keep.dz), (1.0, -keep.dz)]
+    shut = CSTDesign(ap, 8; dz = 0)
+    @test is_sharp(shut.ap) && trailing_edge(shut.ap) == [(1.0, 0.0)]
+    set = CSTDesign(ap, 8; dz = 0.004)
+    @test trailing_edge(set.ap) == [(1.0, 0.004), (1.0, -0.004)]
+    # the fit follows the data behind the nose, and closing the TE changes the front 80 % by less than 2.5e-4
+    back, front = a.xu .>= 0.5, a.xu .< 0.8
+    @test maximum(abs, keep.ap.yu[back] - a.yu[back]) < 2e-4
+    @test maximum(abs, shut.ap.yu[front] - keep.ap.yu[front]) < 2.5e-4
+
+    # the weights move neither the LE nor the TE: the TE stays sharp or blunt
+    for d in (keep, shut)
+        dw = with_design_parameters(d, design_parameters(d) .+ 0.05)
+        @test leading_edge(dw.ap) == leading_edge(d.ap) == (0.0, 0.0)
+        @test trailing_edge(dw.ap) == trailing_edge(d.ap)
+    end
 end
 
 @testset "refine a coarse airfoil" begin
@@ -125,16 +155,16 @@ end
 @testset "design interface" begin
     # a fitted design: its stations are those of the airfoil, not a cosine grid
     d = CSTDesign(AirfoilPoints(naca4("2412"; n = 40)...), 6, 4)
-    w0 = parameters(d)
-    @test d isa AirfoilDesign && nparameters(d) == 10 && length(w0) == 10
+    w0 = design_parameters(d)
+    @test d isa AirfoilDesign && length(w0) == 10
     @test w0 == [d.wu; d.wl] && airfoil_points(d) === d.ap
-    @test (@inferred with_parameters(d, w0)).ap == d.ap
-    @test_throws DimensionMismatch with_parameters(d, w0[1:9])
+    @test (@inferred with_design_parameters(d, w0)).ap == d.ap
+    @test_throws DimensionMismatch with_design_parameters(d, w0[1:9])
 
     # pure in w, and at the stations of the design
     w1, w2 = w0 .+ 0.01, w0 .- 0.02
-    @test with_parameters(with_parameters(d, w1), w2).ap == with_parameters(d, w2).ap
-    @test with_parameters(d, w1).ap.xu == d.ap.xu && with_parameters(d, w1).ap.xl == d.ap.xl
+    @test with_design_parameters(with_design_parameters(d, w1), w2).ap == with_design_parameters(d, w2).ap
+    @test with_design_parameters(d, w1).ap.xu == d.ap.xu && with_design_parameters(d, w1).ap.xl == d.ap.xl
 
     # y is linear in the weights: ∂y/∂wᵢ is column i of the basis on the side of wᵢ, 0 on the other
     Au, Al = cst_basis(d.ap.xu, 6), cst_basis(d.ap.xl, 4)
@@ -142,7 +172,7 @@ end
     for i in (1, 3, 6, 7, 10)
         w = copy(w0)
         w[i] += δ
-        di = with_parameters(d, w)
+        di = with_design_parameters(d, w)
         if i <= 6
             @test di.ap.yu - d.ap.yu ≈ δ .* Au[:, i] atol = 1e-15
             @test di.ap.yl == d.ap.yl
@@ -158,15 +188,15 @@ end
     end
 
     # ForwardDiff through the points: the Jacobian is the basis
-    J = ForwardDiff.jacobian(w -> (ap = airfoil_points(with_parameters(d, w)); [ap.yu; ap.yl]), w0)
+    J = ForwardDiff.jacobian(w -> (ap = airfoil_points(with_design_parameters(d, w)); [ap.yu; ap.yl]), w0)
     nu = length(d.ap.xu)
     @test J[1:nu, 1:6] ≈ Au && J[nu+1:end, 7:10] ≈ Al
     @test iszero(J[1:nu, 7:10]) && iszero(J[nu+1:end, 1:6])
     # and of a scalar: the area of the airfoil (trapezoids), linear in w
     area(ap) = sum((ap.xu[2:end] - ap.xu[1:end-1]) .* (ap.yu[2:end] + ap.yu[1:end-1])) / 2 -
                sum((ap.xl[2:end] - ap.xl[1:end-1]) .* (ap.yl[2:end] + ap.yl[1:end-1])) / 2
-    g = ForwardDiff.gradient(w -> area(airfoil_points(with_parameters(d, w))), w0)
-    @test g ≈ [(area(with_parameters(d, w0 .+ 1e-6 .* (1:10 .== i)).ap) - area(d.ap)) / 1e-6 for i in 1:10] rtol = 1e-6
+    g = ForwardDiff.gradient(w -> area(airfoil_points(with_design_parameters(d, w))), w0)
+    @test g ≈ [(area(with_design_parameters(d, w0 .+ 1e-6 .* (1:10 .== i)).ap) - area(d.ap)) / 1e-6 for i in 1:10] rtol = 1e-6
 end
 
 @testset "many weights, other element types" begin

@@ -23,12 +23,12 @@ An integration refactor is in progress. Every breaking rename is listed here as 
 - `Base.similar(::AirfoilPoints)` is removed.
 
 ### Breaking: CST
-- `CSTDesign` replaces `AirfoilCSTDesign`, `CSTGeometry` and `CSTweights`. Its fields are the weights `wu` and `wl`, the trailing-edge offset `dz`, the class exponents `N1` and `N2`, and the points `ap`:
+- `CSTDesign` replaces `AirfoilCSTDesign`, `CSTGeometry` and `CSTweights`. Its fields are the weights `wu` and `wl`, half the trailing-edge thickness `dz`, the class exponents `N1` and `N2`, and the points `ap`:
   - `AirfoilCSTDesign(CSTGeometry(cstw = CSTweights(wu, wl), dz, N1, N2), N)` → `CSTDesign(wu, wl, N; dz, N1, N2)`;
   - `airfoil_from_cst(cst, xu, xl)` and `airfoil_from_cst(ap, cst)` → `CSTDesign(wu, wl, xu, xl; dz, N1, N2).ap`, at the given stations.
 - **The fit.** `CSTGeometry(ap, cst0; maxiters, maxtime)`, a bounded global search (BBO), → `CSTDesign(ap, nu, nl = nu; N1, N2)`, an exact linear least-squares fit:
   - on DU89 with 15 weights per surface, the largest error drops from 0.04–0.09 chord to 1e-4 chord, in milliseconds instead of seconds;
-  - `dz` is half the thickness of the trailing edge (before: the whole thickness, which doubled it);
+  - `dz` is half the thickness of the trailing edge (before: the whole thickness, which doubled it). The keyword `dz` closes the trailing edge (`dz = 0`) or sets its thickness;
   - the upper and lower surfaces may have different numbers of weights (before: the sides were told apart by the sign of the initial weights, and `CSTweights(w)` required an even count);
   - the fit is done in the design frame of the airfoil, so its chord, position and pitch do not matter.
 - **Stations.** `create_AirfoilDesign` and `perturb_DesignParameter` evaluate the new weights at the stations of the design. Before, `perturb_DesignParameter` rebuilt the airfoil on a cosine grid, so it disagreed with `create_AirfoilDesign` on any other stations.
@@ -55,11 +55,12 @@ An integration refactor is in progress. Every breaking rename is listed here as 
 - `DesignFrame`, `to_design` and `to_physical`: the map between the physical frame and the unit-chord design frame (leading edge at (0, 0), trailing-edge midpoint at (1, 0)). `rotate` turns points counterclockwise by an angle in radians.
 - `CSTDesign`: from weights at given stations or on a cosine grid, fitted to an airfoil, or resampled (`CSTDesign(d, N)`). Its points are generic in the element type of the weights, so ForwardDiff differentiates through them.
 - `cst_fit(x, y, n; dz, N1, N2)`: the least-squares weights of one surface, ported from AirfoilGmsh. `cst_basis(x, n, N1, N2)` (public, not exported): the CST basis matrix, so that `y = cst_basis(x, n) * w .+ dz .* x`.
-- The design interface v2, for CST designs so far: `parameters(d)`, `nparameters(d)`, `with_parameters(d, w)` (a pure function of `w`, at the stations of `d`) and `airfoil_points(d)`.
+- **Trailing edge of a CST design.** The trailing edge is the pair of points `(1, ±dz)`: sharp with `dz = 0`, blunt with `dz > 0`. From weights the default is sharp; a fit keeps the trailing edge of the airfoil unless `dz` is given. `dz` is chosen when the design is built and is not a design parameter, so the weights move neither the leading edge nor the trailing edge, and a sharp trailing edge stays sharp.
+- The design interface v2, for CST designs so far: `design_parameters(d)`, `with_design_parameters(d, w)` (a pure function of `w`, at the stations of `d`) and `airfoil_points(d)`.
 - `get_DesignParameters`, `create_AirfoilDesign` and `perturb_DesignParameter(d, i, δ)` work for every design that implements the v2 interface. Their fallbacks used to raise an error, and `perturb_DesignParameter` took the wrong number of arguments. RBF designs keep their own methods for now.
 
 ### Renamed
 - `get_airfoil_coordinates(file)` → `AirfoilPoints(read_airfoil(file)...)`. The old name still works for one release; it warns when Julia runs with `--depwarn=yes`, as `Pkg.test` does.
 - `AirfoilCSTDesign` → `CSTDesign`. The old name is a deprecated alias for one release, and `AirfoilCSTDesign(CSTGeometry(...), N)` still builds the design, with a deprecation warning. `CSTGeometry` and `CSTweights` are kept for that call only.
 - `vcat(CSTweights(n, f))` → `[fill(f, n); fill(-f, n)]` (deprecated).
-- `get_DesignParameters(d)` → `parameters(d)`, `create_AirfoilDesign(d, w)` → `with_parameters(d, w)`, `d.ap` → `airfoil_points(d)`. The old names still work.
+- `get_DesignParameters(d)` → `design_parameters(d)`, `create_AirfoilDesign(d, w)` → `with_design_parameters(d, w)`, `d.ap` → `airfoil_points(d)`. The old names still work.

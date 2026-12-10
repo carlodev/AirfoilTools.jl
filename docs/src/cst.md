@@ -40,8 +40,8 @@ x, y, i_le = selig(ap)
 
 `CSTDesign(ap, nu, nl)` fits `nu` upper and `nl` lower weights to the airfoil `ap`, at its own points. The fit is a
 linear least-squares problem, so it is exact and fast, and needs no optimizer or starting guess. It works in the
-design frame of `ap`, so the chord, position and pitch of `ap` do not matter, and `dz` is half the thickness of its
-TE.
+design frame of `ap`, so the chord, position and pitch of `ap` do not matter. By default the fit keeps the trailing
+edge of `ap`; see [below](#Sharp-or-blunt-trailing-edge) to close it or set its thickness.
 
 The error of the fit on NACA 0012 (sharp TE, 201 points) against the number of weights per surface, in chords. The
 largest error is at the nose:
@@ -59,26 +59,60 @@ coarse = AirfoilPoints(naca4("2412"; n = 15)...)      # 31 points
 fine = CSTDesign(CSTDesign(coarse, 6, 4), 300)         # 6 + 4 weights, 301 points
 ```
 
-## As a design
+## Sharp or blunt trailing edge
 
-A `CSTDesign` is an `AirfoilDesign`, and its design vector is the weights, upper first: `parameters(d) == [wu; wl]`.
-`with_parameters(d, w)` is the same design with the weights `w`, evaluated at the same stations as `d`. It is a pure
-function of `w`, so the result does not depend on the weights `d` had.
+The trailing edge (TE) of a CST airfoil is the pair of points `(1, ±dz)`: `dz = 0` gives a sharp TE, and `dz > 0` a
+blunt one, `2dz` thick. You choose it when you build the design:
+
+| You want | Call |
+|:---------|:-----|
+| a sharp TE, from weights | `CSTDesign(wu, wl, N)` |
+| a blunt TE, from weights | `CSTDesign(wu, wl, N; dz = t / 2)`, for a TE `t` chords thick |
+| the TE of an airfoil you fit | `CSTDesign(ap, nu, nl)` |
+| that airfoil with a sharp TE | `CSTDesign(ap, nu, nl; dz = 0)` |
+| that airfoil with another TE thickness | `CSTDesign(ap, nu, nl; dz = t / 2)` |
+
+`dz` then stays fixed: it is not a design parameter. An optimizer changes only the weights, and the weights move
+neither the LE `(0, 0)` nor the TE points. So a sharp TE stays sharp, a blunt TE keeps its base, and the mesh around
+the airfoil keeps its topology.
+
+Changing the TE thickness changes the whole airfoil a little, since `dz` enters each surface as `±x dz`, but most
+of the change is near the TE. NACA 6422 fitted with a TE 0.45 % of the chord thick, and with a sharp one:
 
 ```@example cst
-w = parameters(d)
-d2 = with_parameters(d, w .+ 0.01)
-d2.ap.xu == d.ap.xu, nparameters(d2)
+n6422 = AirfoilPoints(naca4("6422")...)
+blunt = CSTDesign(n6422, 8; dz = 0.00225)
+sharp = CSTDesign(n6422, 8; dz = 0)
+trailing_edge(blunt.ap), trailing_edge(sharp.ap)
+```
+
+```@example cst
+front = blunt.ap.xu .< 0.8                               # largest change over the front 80 % of the chord
+maximum(abs, blunt.ap.yu[front] - sharp.ap.yu[front])
+```
+
+## As a design
+
+A `CSTDesign` is an `AirfoilDesign`, and its design vector is the weights, upper first:
+`design_parameters(d) == [wu; wl]`. `with_design_parameters(d, w)` is the same design with the weights `w`,
+evaluated at the same stations and with the same `dz` as `d`. It is a pure function of `w`, so the result does not
+depend on the weights `d` had.
+
+```@example cst
+w = design_parameters(d)
+d2 = with_design_parameters(d, w .+ 0.01)
+d2.ap.xu == d.ap.xu, trailing_edge(d2.ap) == trailing_edge(d.ap)
 ```
 
 The points are generic in the element type of `w`, so ForwardDiff differentiates through them:
 
 ```julia
 using ForwardDiff
-J = ForwardDiff.jacobian(w -> airfoil_points(with_parameters(d, w)).yu, w)   # == cst_basis(d.ap.xu, 4)
+J = ForwardDiff.jacobian(w -> airfoil_points(with_design_parameters(d, w)).yu, w)   # == cst_basis(d.ap.xu, 4)
 ```
 
-The v1 names still work: `get_DesignParameters` is `parameters`, `create_AirfoilDesign` is `with_parameters`, and
+The v1 names still work: `get_DesignParameters` is `design_parameters`, `create_AirfoilDesign` is
+`with_design_parameters`, and
 `perturb_DesignParameter(d, i, δ)` adds `δ` to weight `i`.
 
 ## Coming from AirfoilGmsh
