@@ -1,7 +1,7 @@
 # Design interface
 
-Every parametrization, [`CSTDesign`](cst.md) and [`RBFDesign`](rbf.md) today, is an `AirfoilDesign`. An optimizer
-needs nothing else from it than these functions:
+Every parametrization, [`CSTDesign`](cst.md), [`RBFDesign`](rbf.md) and [`HicksHenneDesign`](hickshenne.md), is an
+`AirfoilDesign`. An optimizer needs nothing else from it than these functions:
 
 | Function | Returns |
 |:---------|:--------|

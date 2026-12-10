@@ -146,3 +146,62 @@ function chordwise_interpolant(x::AbstractVector{<:Real}, y::AbstractVector{<:Re
         return (1 - t) * ys[k] + t * ys[k+1]
     end
 end
+
+# The airfoil ap with its surfaces moved vertically in the design frame f, by dyu and dyl: the moves become physical
+# displacements, so the points that do not move stay exactly where they are
+function move_surfaces(ap::AirfoilPoints, f::DesignFrame, dyu::AbstractVector{<:Real}, dyl::AbstractVector{<:Real})
+    (dxu, dyu), (dxl, dyl) = to_physical(f, zero(dyu), dyu; vector = true), to_physical(f, zero(dyl), dyl; vector = true)
+    return AirfoilPoints(ap.xu + dxu, ap.yu + dyu, ap.xl + dxl, ap.yl + dyl; name = ap.name)
+end
+
+# Thickness and camber, in the design frame
+
+# The two surfaces of ap in its design frame, as functions of the chordwise station
+function design_surfaces(ap::AirfoilPoints)
+    a = to_design(DesignFrame(ap), ap)
+    return chordwise_interpolant(a.xu, a.yu), chordwise_interpolant(a.xl, a.yl)
+end
+
+"""
+    thickness(ap, x)
+
+The thickness `yu - yl` of the airfoil at the chordwise station `x` (a number or a vector), in the design frame: `x`
+and the thickness are fractions of the chord. The surfaces are interpolated linearly between their points.
+"""
+thickness(ap::AirfoilPoints, x) = ((yu, yl) = design_surfaces(ap); yu.(x) .- yl.(x))
+
+"""
+    camber(ap, x)
+
+The camber `(yu + yl) / 2` of the airfoil at the chordwise station `x` (a number or a vector), in the design frame, as
+[`thickness`](@ref).
+"""
+camber(ap::AirfoilPoints, x) = ((yu, yl) = design_surfaces(ap); (yu.(x) .+ yl.(x)) ./ 2)
+
+"""
+    max_thickness(ap) -> (t, x)
+
+The largest [`thickness`](@ref) of the airfoil and its chordwise station. The surfaces are piecewise linear, so the
+maximum is at one of their stations.
+"""
+function max_thickness(ap::AirfoilPoints)
+    a = to_design(DesignFrame(ap), ap)
+    x = filter(xi -> 0 <= xi <= 1, [a.xu; a.xl])
+    t = thickness(ap, x)
+    i = argmax(t)
+    return t[i], x[i]
+end
+
+"""
+    thickness_penalty(ap; min_thickness = 0.005, weight = 1000, n = 201, margin = 0.01)
+
+The penalty `weight * Σ max(min_thickness - t(x), 0)²` on the [`thickness`](@ref) `t`, at `n` stations evenly spaced
+from `margin` to `1 - margin`: zero where the airfoil is at least `min_thickness` thick. Everything is in the design
+frame (fractions of the chord), so the penalty does not depend on the angle of attack. It is generic in the element
+type of the points, for ForwardDiff. Ported from VMSAdjoint's `thickness_penalty_default`.
+"""
+function thickness_penalty(ap::AirfoilPoints; min_thickness::Real = 0.005, weight::Real = 1000, n::Integer = 201,
+                           margin::Real = 0.01)
+    t = thickness(ap, range(margin, 1 - margin; length = n))
+    return weight * sum(ti -> max(min_thickness - ti, 0)^2, t)
+end

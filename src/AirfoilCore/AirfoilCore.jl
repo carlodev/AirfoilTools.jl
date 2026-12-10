@@ -12,8 +12,9 @@ public is_clockwise
 export read_airfoil, write_airfoil_csv, dat_to_csv, from_url_to_csv, naca4
 public read_coordinates, parse_dat, airfoil_name_from_url
 
-# design frame
+# design frame and geometry
 export DesignFrame, to_design, to_physical, rotate, chordwise_interpolant
+export thickness, camber, max_thickness, thickness_penalty
 
 # design interface (v2)
 export AirfoilDesign, DesignParameters, design_parameters, with_design_parameters, airfoil_points

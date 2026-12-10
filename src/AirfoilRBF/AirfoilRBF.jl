@@ -7,7 +7,7 @@ module AirfoilRBF
 using LinearAlgebra
 using ..AirfoilCore
 import ..AirfoilCore: design_parameters, with_design_parameters, airfoil_points, design_frame, default_bounds,
-                      parameter_side, surface_velocity, check_side
+                      parameter_side, surface_velocity, check_side, move_surfaces
 
 export RBFFunction, RBFFunctionGlobalSupport, RBFFunctionLocalSupport
 export RBF_CP0, RBF_CP2, RBF_CP4, RBF_CP6, RBF_CTPS0, RBF_CTPS1, RBF_IQB, RBF_GAUSS

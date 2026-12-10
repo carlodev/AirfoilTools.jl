@@ -17,3 +17,9 @@ Modules = [AirfoilTools.AirfoilCST]
 ```@autodocs
 Modules = [AirfoilTools.AirfoilRBF]
 ```
+
+## AirfoilHH
+
+```@autodocs
+Modules = [AirfoilTools.AirfoilHH]
+```

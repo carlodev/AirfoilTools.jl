@@ -83,3 +83,33 @@ to_design(f, ap2) ≈ AirfoilPoints(x0, y0)
 `vector = true` they map displacements, which are rotated and scaled but not moved. `rotate(p, α)` turns points
 counterclockwise by `α` radians, so an airfoil at the angle of attack `aoa` (degrees) is
 `rotate(ap, -deg2rad(aoa))`.
+
+## Thickness and camber
+
+`thickness(ap, x)` and `camber(ap, x)` are `yu - yl` and `(yu + yl) / 2` at the chordwise station `x` (a number or a
+vector). Everything is in the design frame, so `x` and the results are fractions of the chord, whatever the chord,
+the position or the pitch of the airfoil. The surfaces are linear between their points.
+
+```@example points
+thickness(ap2, 0.3), max_thickness(ap2)
+```
+
+Camber is measured from the chord line of the design frame, from the LE (the point farthest from the TE) to the TE
+midpoint. For NACA 4-digit points the LE is slightly off the origin, so the NACA 2412 has about 1.8 % camber at 40 %
+of that chord, instead of the nominal 2 %:
+
+```@example points
+camber(AirfoilPoints(naca4("2412")...), 0.4)
+```
+
+`thickness_penalty(ap; min_thickness = 0.005, weight = 1000, n = 201, margin = 0.01)` is
+``\text{weight} \sum \max(\text{min\_thickness} - t(x_k),\, 0)^2`` over `n` stations from `margin` to
+`1 - margin`: zero where the airfoil is thick enough. An optimizer adds it to its objective. It is generic in the
+element type of the points, so ForwardDiff differentiates it through a design:
+
+```julia
+using ForwardDiff
+d = CSTDesign(AirfoilPoints(naca4("0012")...), 6)
+f(w) = thickness_penalty(airfoil_points(with_design_parameters(d, w)); min_thickness = 0.02)
+ForwardDiff.gradient(f, design_parameters(d))
+```

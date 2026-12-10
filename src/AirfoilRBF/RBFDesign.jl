@@ -126,10 +126,7 @@ function with_design_parameters(d::RBFDesign, w::AbstractVector{<:Real})
     nu, nl = size(Gu, 2), size(Gl, 2)
     length(w) == nu + nl || throw(DimensionMismatch("the design has $nu + $nl control points, got $(length(w))"))
     δ = w - d.base.w
-    # the vertical moves of the design frame, as physical displacements: the points that do not move stay, exactly
-    move(v) = to_physical(frame, zero(v), v; vector = true)
-    (dxu, dyu), (dxl, dyl) = move(Gu * δ[1:nu]), move(Gl * δ[nu+1:end])
-    ap1 = AirfoilPoints(ap.xu + dxu, ap.yu + dyu, ap.xl + dxl, ap.yl + dyl; name = ap.name)
+    ap1 = move_surfaces(ap, frame, Gu * δ[1:nu], Gl * δ[nu+1:end])
     return RBFDesign(d.rbfg, ControlPoints{eltype(ap1.xu)}(w[1:nu], w[nu+1:end]), ap1, d.base)
 end
 

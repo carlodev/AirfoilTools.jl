@@ -3,7 +3,7 @@ using Documenter, AirfoilTools
 makedocs(
     sitename = "AirfoilTools.jl",
     authors = "Carlo Brunelli",
-    modules = [AirfoilTools.AirfoilCore, AirfoilTools.AirfoilCST, AirfoilTools.AirfoilRBF],
+    modules = [AirfoilTools.AirfoilCore, AirfoilTools.AirfoilCST, AirfoilTools.AirfoilRBF, AirfoilTools.AirfoilHH],
     checkdocs = :exports,
     format = Documenter.HTML(
         prettyurls = get(ENV, "CI", "false") == "true",
@@ -16,6 +16,7 @@ makedocs(
         "Airfoil points" => "airfoils.md",
         "CST airfoils" => "cst.md",
         "RBF morphing" => "rbf.md",
+        "Hicks–Henne bumps" => "hickshenne.md",
         "Design interface" => "designs.md",
         "API reference" => "api.md",
     ],

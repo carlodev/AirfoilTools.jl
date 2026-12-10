@@ -1,7 +1,7 @@
 #Export.jl
 
 # Re-export what the submodules export (deprecated names included); import their public names, public here too
-for mod in (AirfoilCore, AirfoilCST, AirfoilRBF)
+for mod in (AirfoilCore, AirfoilCST, AirfoilRBF, AirfoilHH)
     for name in names(mod; all = true)
         if Base.isexported(mod, name)
             @eval export $name
@@ -16,3 +16,4 @@ end
 using .AirfoilCore
 using .AirfoilCST
 using .AirfoilRBF
+using .AirfoilHH

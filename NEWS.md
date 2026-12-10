@@ -10,7 +10,7 @@ An integration refactor is in progress. Every breaking rename is listed here as 
 - Removed CSV and DataFrames. Coordinate files are read with the standard library only, and `Downloads` (a standard library) is a new dependency.
 - Removed Optimization and OptimizationBBO: the CST fit is a linear least-squares problem (see below).
 - Removed IterativeSolvers (the RBF solve is direct, see below) and Parameters (unused). The dependencies are LinearAlgebra and Downloads, both standard libraries.
-- Documentation with Documenter (`docs/`): a home page, guides on airfoil points, CST airfoils, RBF morphing and the design interface, and the API reference, with the package logo. The README shows the logo too.
+- Documentation with Documenter (`docs/`): a home page, guides on airfoil points, CST airfoils, RBF morphing, Hicks–Henne bumps and the design interface, and the API reference, with the package logo. The README shows the logo too.
 - The examples have their own environment (`examples/Project.toml`, with Plots). The unfinished `examples/CST/EX3.jl` moved to `examples/legacy/`.
 
 ### Breaking: `AirfoilPoints`
@@ -83,6 +83,8 @@ An integration refactor is in progress. Every breaking rename is listed here as 
   - `surface_velocity(d, i, side)`, with `side` one of `:top`, `:bottom`, `:base`: ``∂y/∂w_i`` in the design frame, as a function of the chordwise station (of `η ∈ [0, 1]` along the base). Exact for CST (column `i` of `cst_basis`) and RBF (the morph of a unit move); a central finite difference for any other design.
   - `test/test_conformance.jl` checks the contract for every design, on a sharp and a blunt trailing edge.
 - `chordwise_interpolant(x, y)`: a piecewise-linear interpolant of one surface, flat outside its stations.
+- **Hicks–Henne designs** (new module `AirfoilHH`, after Hicks and Henne, 1978): `HicksHenneDesign(ap0, n, nl = n; t = 3)` or `HicksHenneDesign(ap0, h_top, h_bottom; t)` adds bumps `sin(π x^m)^t`, `m = ln 0.5 / ln h`, to the baseline `ap0`, vertically in its design frame. The parameters are the amplitudes, upper surface first; the leading and the trailing edge (both points of a blunt one) never move; `surface_velocity` is exactly the bump; `default_bounds(d; amplitude = 0.01)`. `hicks_henne_bump(x, h, t)` and `hicks_henne_peaks(n)` (a cosine distribution of peaks) are public.
+- **Thickness and camber**, in the design frame (fractions of the chord): `thickness(ap, x)`, `camber(ap, x)`, `max_thickness(ap) -> (t, x)`, and `thickness_penalty(ap; min_thickness = 0.005, weight = 1000, n = 201, margin = 0.01)`, ported from VMSAdjoint's `thickness_penalty_default` (`tmin`, `α`). Unlike that one, it works in the design frame, so it does not depend on the angle of attack; it prints nothing, and it is generic in the element type, so ForwardDiff differentiates it through any design.
 - RBF kernels are callable, `f(r)`. `fRBF` and `support_radius(f)` are public (not exported).
 
 ### Renamed

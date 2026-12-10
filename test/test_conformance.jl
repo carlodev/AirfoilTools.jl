@@ -60,7 +60,9 @@ rbfg = RBFGeometry(ControlPoints([0.1, 0.3, 0.5, 0.7, 0.9], [0.15, 0.4, 0.75]), 
         "CST, sharp TE" => CSTDesign(naca, 6, 4),
         "CST, blunt TE" => CSTDesign(n6422, 8),
         "RBF, sharp TE, moved frame" => RBFDesign(rbfg, to_physical(DesignFrame((0.3, -0.2), 2.0, deg2rad(-10)), naca)),
-        "RBF, blunt TE" => RBFDesign(rbfg, n6422)]
+        "RBF, blunt TE" => RBFDesign(rbfg, n6422),
+        "Hicks-Henne, sharp TE, moved frame" => HicksHenneDesign(to_physical(DesignFrame((0.3, -0.2), 2.0, deg2rad(-10)), naca), 5, 4),
+        "Hicks-Henne, blunt TE" => HicksHenneDesign(n6422, 6; t = 2)]
     @test is_sharp(airfoil_points(d)) == occursin("sharp", name)
     test_conformance(d)
 end
