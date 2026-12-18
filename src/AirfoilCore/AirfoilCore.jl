@@ -20,6 +20,9 @@ export thickness, camber, max_thickness, thickness_penalty
 export AirfoilDesign, DesignParameters, design_parameters, with_design_parameters, airfoil_points
 export design_frame, default_bounds, parameter_side, surface_velocity
 
+# records: designs as plain values, and back
+export design_record, design_from_record, airfoil_record
+
 # deprecated
 export get_DesignParameters, perturb_DesignParameter, create_AirfoilDesign, get_airfoil_coordinates
 
@@ -28,5 +31,6 @@ include("Features.jl")
 include("IO.jl")
 include("Geometry.jl")
 include("Interface.jl")
+include("Records.jl")
 
 end

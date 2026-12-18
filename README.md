@@ -35,7 +35,7 @@ Pkg.add(url = "https://github.com/carlodev/AirfoilTools.jl")
 
 | Module | Contents |
 |---|---|
-| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame`, `rotate` and `chordwise_interpolant`; `thickness`, `camber`, `max_thickness`, `thickness_penalty`; the design interface (`AirfoilDesign`, `design_parameters`, `with_design_parameters`, `airfoil_points`, `design_frame`, `default_bounds`, `parameter_side`, `surface_velocity`) |
+| `AirfoilCore` | `AirfoilPoints` (upper and lower surface from the leading edge, with trailing-edge and leading-edge detection) and its accessors; coordinate files (`read_airfoil`, `write_airfoil_csv`, `dat_to_csv`, `from_url_to_csv`, `naca4`); the unit-chord `DesignFrame`, `rotate` and `chordwise_interpolant`; `thickness`, `camber`, `max_thickness`, `thickness_penalty`; the design interface (`AirfoilDesign`, `design_parameters`, `with_design_parameters`, `airfoil_points`, `design_frame`, `default_bounds`, `parameter_side`, `surface_velocity`); design records as plain values, for results files (`design_record`, `design_from_record`, `airfoil_record`) |
 | `AirfoilCST` | CST parametrization: `CSTDesign` (from weights, or fitted to an airfoil by least squares), `cst_fit`, `cst_basis` |
 | `AirfoilRBF` | RBF morphing: `MorphRBF`, the kernels `RBF_CP0` … `RBF_GAUSS`, `ControlPoints`, `RBFGeometry`, `RBFDesign`. Kernels and names after A. de Boer, M. S. van der Schoot and H. Bijl, *Mesh deformation based on radial basis function interpolation*, Computers & Structures 85, 2007, [doi:10.1016/j.compstruc.2007.01.013](https://doi.org/10.1016/j.compstruc.2007.01.013) |
 | `AirfoilHH` | Hicks–Henne bumps: `HicksHenneDesign`, after R. M. Hicks and P. A. Henne, *Wing design by numerical optimization*, Journal of Aircraft 15, 1978, [doi:10.2514/3.58379](https://doi.org/10.2514/3.58379) |
@@ -77,6 +77,10 @@ h2 = with_design_parameters(h, [0, 0, 0.01, 0, 0, zeros(5)...])   # the upper bu
 lb, ub = default_bounds(f)
 v = surface_velocity(f, 2, :top)         # a function of the chordwise station x ∈ [0, 1]
 p = thickness_penalty(airfoil_points(h2)) # penalizes the stations thinner than 0.5 % of the chord
+
+# A design as plain values (numbers, strings, vectors) for a results file, and back, exactly
+r = design_record(h2)                    # Dict("type" => "HicksHenneDesign", "w" => ..., "settings" => ...)
+h3 = design_from_record(r)
 ```
 
 ## Documentation

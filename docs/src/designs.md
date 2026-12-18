@@ -22,7 +22,9 @@ Every design guarantees, and `test/test_conformance.jl` checks, on a sharp and o
 - the points stay at the same stations, so the LE index and the number of points stay;
 - the LE and the TE do not move, so neither does `design_frame(d)`, and a sharp TE stays sharp;
 - `surface_velocity(d, i, side)` is the derivative of `with_design_parameters`: it agrees with the central finite
-  difference.
+  difference;
+- `design_from_record(design_record(d))` is `d` again: the same points, design parameters and surface velocities (see
+  [Saving a design](@ref)).
 
 `with_design_parameters` works with any real element type of `w`, so ForwardDiff differentiates through the
 points.
@@ -40,6 +42,39 @@ d = CSTDesign(AirfoilPoints(naca4("2412")...), 6)
 v = surface_velocity(d, 2, :top)            # weight 2 moves the upper surface by C(x)·B₂(x)
 v(0.1), surface_velocity(d, 2, :bottom)(0.1), surface_velocity(d, 2, :base)(0.5)
 ```
+
+## Saving a design
+
+`design_record(d)` turns a design into plain values: a `Dict{String,Any}` of numbers, strings, vectors and nested
+dictionaries of them, with no Julia struct. Store it in a results file (VMSAdjoint writes one per design with JLD2),
+and rebuild the design later with `design_from_record(r)`, even after the design types have changed: the record
+carries a format version, and later versions of AirfoilTools keep reading the older ones.
+
+```@example designs
+r = design_record(d)
+r["type"], r["format_version"], r["w"], sort(collect(keys(r["settings"])))
+```
+
+```@example designs
+d2 = design_from_record(r)
+airfoil_points(d2) == airfoil_points(d), design_parameters(d2) == design_parameters(d)
+```
+
+The design parameters are `r["w"]`; the settings are what the type needs to rebuild the design from them:
+
+| `"type"` | `"settings"` | Rebuilt as |
+|:---------|:-------------|:-----------|
+| `"CSTDesign"` | the stations `xu`, `xl`; the weight counts `nu`, `nl`; `dz`, `N1`, `N2`, `name` | `CSTDesign(wu, wl, xu, xl; dz, N1, N2, name)` |
+| `"HicksHenneDesign"` | the baseline `ap0`; the peaks `h_top`, `h_bottom`; `t` | `with_design_parameters(HicksHenneDesign(ap0, h_top, h_bottom; t), w)` |
+| `"RBFDesign"` | the baseline `ap0`; the control `x` `cu`, `cl`; the `kernel` name; `support_radius` (`Inf`: global support) | `with_design_parameters(RBFDesign(RBFGeometry(ControlPoints(cu, cl), kernel), ap0), w)` |
+
+- The rebuilt design is the same, exactly: the same points, design parameters and surface velocities.
+- The baselines `ap0` are airfoil records: `airfoil_record(ap)` gives the points as plain values (`xu`, `yu`, `xl`,
+  `yl`, `name`), and `AirfoilPoints(r)` reads them back.
+- An RBF design records its baseline, not its current points, so a design rebuilt after an optimization step morphs
+  the same baseline as before.
+- An RBF kernel is recorded by name. A kernel of your own is recorded with its module (`"Main.mykernel"`), but
+  `design_from_record` cannot rebuild it, and says how to rebuild the design by hand.
 
 ## Writing a design
 
@@ -61,6 +96,18 @@ AirfoilTools.airfoil_points(d::ThicknessDesign) =
 t = ThicknessDesign(AirfoilPoints(naca4("0012")...), [0.0, 0.0])
 v = surface_velocity(t, 1, :top)             # ∂yu/∂w₁ = yu: 0.06 at the max thickness of the NACA 0012
 v(0.3)
+```
+
+To save it, define its record and the method that rebuilds it, dispatched on the type name:
+
+```@example designs
+AirfoilTools.design_record(d::ThicknessDesign) =
+    Dict{String,Any}("type" => "ThicknessDesign", "format_version" => 1, "w" => copy(d.w),
+                     "settings" => Dict{String,Any}("ap0" => airfoil_record(d.ap0)))
+AirfoilTools.design_from_record(::Val{:ThicknessDesign}, r::AbstractDict) =
+    ThicknessDesign(AirfoilPoints(r["settings"]["ap0"]), r["w"])
+
+design_from_record(design_record(t)) isa ThicknessDesign
 ```
 
 ## The v1 names
