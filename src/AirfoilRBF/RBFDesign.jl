@@ -164,44 +164,6 @@ function default_bounds(d::RBFDesign; upper::Real = 0.5, lower::Real = -0.5, Δy
     return float.(lb), float.(ub)
 end
 
-# record: the control y (the design parameters), the baseline, the control x and the kernel by name
-
-# The kernels of AirfoilTools, which a record names
-const RBF_KERNELS = (RBF_CP0, RBF_CP2, RBF_CP4, RBF_CP6, RBF_CTPS0, RBF_CTPS1, RBF_IQB, RBF_GAUSS)
-
-# The name of a kernel: "RBF_CP4" for one of AirfoilTools, with its module ("Main.mykernel") for any other
-function kernel_name(fun)
-    any(k -> k === fun, RBF_KERNELS) && return string(nameof(fun))
-    f = fun isa Function ? fun : typeof(fun)
-    return string(parentmodule(f), ".", nameof(f))
-end
-
-kernel_record(f::RBFFunctionLocalSupport) = (kernel_name(f.fun), f.support_radius)
-kernel_record(f::RBFFunctionGlobalSupport) = (kernel_name(f.fun), Inf)
-
-function design_record(d::RBFDesign)
-    kernel, R = kernel_record(d.rbfg.RBFfun)
-    cp = d.rbfg.control_points
-    return make_record("RBFDesign", design_parameters(d),
-                       Dict{String,Any}("ap0" => airfoil_record(d.base.ap), "cu" => float_vector(cp.cu),
-                                        "cl" => float_vector(cp.cl), "kernel" => kernel,
-                                        "support_radius" => Float64(R)))
-end
-
-function design_from_record(::Val{:RBFDesign}, r::AbstractDict)
-    w, s = record_floats(r, "w"), record_entry(r, "settings", AbstractDict)
-    name, R = record_entry(s, "kernel", AbstractString), record_entry(s, "support_radius", Real)
-    i = findfirst(k -> string(nameof(k)) == name, RBF_KERNELS)
-    i === nothing &&
-        throw(ArgumentError("the RBF kernel \"$name\" is not one of AirfoilTools " *
-                            "($(join(nameof.(RBF_KERNELS), ", "))), so the record cannot rebuild the design. Rebuild " *
-                            "it with `RBFDesign` and that kernel, from the \"settings\" of the record (\"ap0\", " *
-                            "\"cu\", \"cl\", \"support_radius\") and its \"w\""))
-    f = isinf(R) ? RBFFunctionGlobalSupport(RBF_KERNELS[i]) : RBFFunctionLocalSupport(RBF_KERNELS[i], R)
-    rbfg = RBFGeometry(ControlPoints(record_floats(s, "cu"), record_floats(s, "cl")), f)
-    return with_design_parameters(RBFDesign(rbfg, AirfoilPoints(record_entry(s, "ap0", AbstractDict))), w)
-end
-
 # Deprecated, kept one release
 
 function RBFDesign(d::RBFDesign, w::AbstractVector{<:Real})

@@ -40,28 +40,6 @@ function test_conformance(d::AirfoilDesign; h = 1e-6)
     lb, ub = default_bounds(d)
     @test length(lb) == length(ub) == n
     @test all(lb .< ub)
-
-    test_record(d)
-    test_record(d1)
-end
-
-# The record of a design: plain values that rebuild the same design, exactly
-function test_record(d::AirfoilDesign)
-    r = design_record(d)
-    @test isplain(r)
-    @test r["type"] == string(nameof(typeof(d))) && r["format_version"] == 1 && r["w"] == design_parameters(d)
-    e = design_from_record(r)
-    @test nameof(typeof(e)) == nameof(typeof(d))
-    @test airfoil_points(e) == airfoil_points(d)
-    @test airfoil_name(airfoil_points(e)) == airfoil_name(airfoil_points(d))
-    @test design_parameters(e) == design_parameters(d)
-    fe, fd = design_frame(e), design_frame(d)
-    @test (fe.le, fe.chord, fe.angle) == (fd.le, fd.chord, fd.angle)
-    @test default_bounds(e) == default_bounds(d)
-    for i in eachindex(design_parameters(d)), side in (:top, :bottom, :base)
-        @test parameter_side(e, i) == parameter_side(d, i)
-        @test surface_velocity(e, i, side).(0:0.05:1) == surface_velocity(d, i, side).(0:0.05:1)
-    end
 end
 
 # A design with the three required functions only: the upper surface scaled by 1 + w[1], the lower by 1 + w[2]
@@ -104,7 +82,6 @@ end
     @test_throws BoundsError surface_velocity(d, 3, :top)
     @test_throws ArgumentError surface_velocity(d, 1, :side)
     @test_throws MethodError default_bounds(d)                    # no generic bounds
-    @test_throws MethodError design_record(d)                     # no generic record
 
     # chordwise_interpolant sorts the stations and drops repeated ones
     g = chordwise_interpolant([1.0, 0.0, 0.5, 0.5], [2.0, 0.0, 1.0, 1.0])

@@ -63,6 +63,15 @@ xs, ys, i_le = selig(ap)
 length(xs), i_le
 ```
 
+To keep an airfoil in a results file, for example the airfoil of each design of an optimization, `airfoil_record(ap)`
+gives its points as plain values (a `Dict` of `Vector{Float64}` and the name), which JLD2 and similar formats store
+as they are. `AirfoilPoints(r)` reads the same points back, to replot them.
+
+```@example points
+r = airfoil_record(ap)
+AirfoilPoints(r) == ap
+```
+
 ## The design frame
 
 The parametrizations work on a unit chord, with the LE at (0, 0) and the TE midpoint at (1, 0). `DesignFrame(ap)`

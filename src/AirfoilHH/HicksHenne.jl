@@ -121,17 +121,3 @@ function default_bounds(d::HicksHenneDesign; amplitude::Real = 0.01)
     n = length(d.a)
     return fill(-float(amplitude), n), fill(float(amplitude), n)
 end
-
-# record: the amplitudes (the design parameters), the baseline and the bumps
-
-design_record(d::HicksHenneDesign) =
-    make_record("HicksHenneDesign", design_parameters(d),
-                Dict{String,Any}("ap0" => airfoil_record(d.ap0), "h_top" => float_vector(d.h_top),
-                                 "h_bottom" => float_vector(d.h_bottom), "t" => Float64(d.t)))
-
-function design_from_record(::Val{:HicksHenneDesign}, r::AbstractDict)
-    w, s = record_floats(r, "w"), record_entry(r, "settings", AbstractDict)
-    d0 = HicksHenneDesign(AirfoilPoints(record_entry(s, "ap0", AbstractDict)), record_floats(s, "h_top"),
-                          record_floats(s, "h_bottom"); t = record_entry(s, "t", Real))
-    return with_design_parameters(d0, w)
-end

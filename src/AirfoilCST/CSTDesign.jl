@@ -125,21 +125,3 @@ function default_bounds(d::CSTDesign; Δnose::Real = 0.03, upper::Real = 0.5, lo
     all(lb .< ub) || throw(ArgumentError("empty bounds: check Δnose > 0, upper > 0 > lower and cross > 0"))
     return float.(lb), float.(ub)
 end
-
-# record: the weights (the design parameters), the stations and the fixed settings
-
-design_record(d::CSTDesign) =
-    make_record("CSTDesign", design_parameters(d),
-                Dict{String,Any}("xu" => float_vector(d.ap.xu), "xl" => float_vector(d.ap.xl),
-                                 "nu" => length(d.wu), "nl" => length(d.wl), "dz" => Float64(d.dz),
-                                 "N1" => Float64(d.N1), "N2" => Float64(d.N2), "name" => String(d.ap.name)))
-
-function design_from_record(::Val{:CSTDesign}, r::AbstractDict)
-    w, s = record_floats(r, "w"), record_entry(r, "settings", AbstractDict)
-    nu, nl = record_entry(s, "nu", Integer), record_entry(s, "nl", Integer)
-    (nu >= 1 && nl >= 1 && nu + nl == length(w)) ||
-        throw(ArgumentError("the CST record has $nu + $nl weights, and $(length(w)) design parameters"))
-    return CSTDesign(w[1:nu], w[nu+1:end], record_floats(s, "xu"), record_floats(s, "xl");
-                     dz = record_entry(s, "dz", Real), N1 = record_entry(s, "N1", Real),
-                     N2 = record_entry(s, "N2", Real), name = record_entry(s, "name", AbstractString))
-end

@@ -5,8 +5,7 @@ module AirfoilHH
 
 using ..AirfoilCore
 import ..AirfoilCore: design_parameters, with_design_parameters, airfoil_points, design_frame, default_bounds,
-                      parameter_side, surface_velocity, check_side, move_surfaces, design_record, design_from_record
-using ..AirfoilCore: make_record, float_vector, record_entry, record_floats
+                      parameter_side, surface_velocity, check_side, move_surfaces
 
 export HicksHenneDesign
 public hicks_henne_bump, hicks_henne_peaks

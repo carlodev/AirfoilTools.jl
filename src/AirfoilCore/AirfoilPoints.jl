@@ -156,3 +156,33 @@ end
 
 "The airfoil name (may be empty)."
 airfoil_name(ap::AirfoilPoints) = ap.name
+
+"""
+    airfoil_record(ap) -> Dict{String,Any}
+
+The points of `ap` as plain values, to store in a results file (JLD2, for example) and replot later: `"xu"`, `"yu"`,
+`"xl"`, `"yl"` (each a `Vector{Float64}`) and `"name"` (a `String`). `AirfoilPoints(r)` reads them back.
+
+```julia
+r = airfoil_record(airfoil_points(d))     # store r
+ap = AirfoilPoints(r)                     # the same points
+x, y = selig(ap)                          # the contour, to plot
+```
+"""
+airfoil_record(ap::AirfoilPoints) =
+    Dict{String,Any}("xu" => collect(Float64, ap.xu), "yu" => collect(Float64, ap.yu),
+                     "xl" => collect(Float64, ap.xl), "yl" => collect(Float64, ap.yl), "name" => String(ap.name))
+
+"""
+    AirfoilPoints(r::AbstractDict)
+
+The airfoil of the record `r` of [`airfoil_record`](@ref): the keys `"xu"`, `"yu"`, `"xl"`, `"yl"`, and optionally
+`"name"`.
+"""
+function AirfoilPoints(r::AbstractDict)
+    for key in ("xu", "yu", "xl", "yl")
+        haskey(r, key) || throw(ArgumentError("the airfoil record has no key \"$key\""))
+    end
+    v(key) = collect(Float64, r[key])       # any vector of numbers, such as a Vector{Any} read from a file
+    return AirfoilPoints(v("xu"), v("yu"), v("xl"), v("yl"); name = get(r, "name", ""))
+end

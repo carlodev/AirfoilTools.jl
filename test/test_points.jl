@@ -229,3 +229,26 @@ end
     @test rotate(ap, big(0.1)) isa AirfoilPoints{BigFloat}
     @test AirfoilPoints(Float32.(x), Float32.(y)) isa AirfoilPoints{Float32}
 end
+
+@testset "airfoil record" begin
+    naca = AirfoilPoints(naca4("2412"; n = 40)...; name = "NACA 2412")
+    n6422 = AirfoilPoints(read_airfoil(joinpath(DATA, "NACA6422.csv"))...)
+    for ap in (naca, n6422, to_physical(DesignFrame((0.3, -0.2), 2.0, deg2rad(-10)), naca),
+               airfoil_points(with_design_parameters(HicksHenneDesign(naca, 3), [0.01, 0, 0, 0, -0.01, 0])))
+        r = airfoil_record(ap)
+        @test r isa Dict{String,Any} && sort!(collect(keys(r))) == ["name", "xl", "xu", "yl", "yu"]
+        @test all(r[k] isa Vector{Float64} for k in ("xu", "yu", "xl", "yl")) && r["name"] isa String
+        @test AirfoilPoints(r) == ap                                   # the same points and name
+        @test AirfoilPoints(Dict{String,Any}(k => (v isa Vector ? Any[v...] : v) for (k, v) in r)) == ap
+    end
+    r = airfoil_record(naca)
+    r["xu"][2] = 99                                                    # a copy
+    @test naca.xu[2] != 99
+    r = airfoil_record(naca)
+    delete!(r, "name")
+    @test airfoil_name(AirfoilPoints(r)) == ""                         # the name is optional
+    delete!(r, "yl")
+    @test_throws ArgumentError AirfoilPoints(r)
+    @test AirfoilPoints(airfoil_record(AirfoilPoints(Float32.(naca.xu), Float32.(naca.yu), Float32.(naca.xl),
+                                                     Float32.(naca.yl)))) isa AirfoilPoints{Float64}
+end
