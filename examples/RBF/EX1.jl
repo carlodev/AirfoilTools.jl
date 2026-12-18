@@ -1,7 +1,6 @@
+# Morph one point of the DU89 upper surface with an RBF, keeping the lower surface fixed.
+# Run from the repository root: julia --project=examples examples/RBF/EX1.jl
 using AirfoilTools
-using AirfoilTools
-using AirfoilTools.RBF
-using LinearAlgebra
 
 """
 In this example we are going to move one point from the top side of the airfoil.
@@ -10,7 +9,7 @@ We are fixing the points on the bottom side of the airfoil.
 
 fname = "DU89.csv" #airfoil coordinates to load
 
-ap0 = get_airfoil_coordinates(joinpath(@__DIR__, "..", fname))
+ap0 = AirfoilPoints(read_airfoil(joinpath(@__DIR__, "..", fname))...)
 
 
 model0 =  AirfoilPoints2vv(ap0)

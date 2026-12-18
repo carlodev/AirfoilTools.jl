@@ -1,18 +1,15 @@
-using Revise
+# Plot the DU89 airfoil inside a ±δ ribbon, with its CST approximation.
+# Run from the repository root: julia --project=examples examples/CST/EX2.jl
 using AirfoilTools
-using AirfoilTools
-using Parameters
-using Plots, CSV, DataFrames
-using LinearAlgebra
+using Plots
 
 fname = "DU89.csv" #"n0012.csv"
-NW0 = 20 #number of w0 to parametrize top and bottom
-N1 = 0.5
-N2 = 1.0
+NW = 20 # CST weights per surface
 
-ap0 = get_airfoil_coordinates(joinpath(@__DIR__, "..",fname))
+ap0 = AirfoilPoints(read_airfoil(joinpath(@__DIR__, "..",fname))...)
 
-@unpack xu,xl,yu,yl = ap0
+# CST approximation of the airfoil: least-squares fit, at the points of ap0
+ap1 = airfoil_points(CSTDesign(ap0, NW))
 
 function offset_ribbon(x, y, δ)
     n = length(x)
@@ -50,9 +47,8 @@ function offset_ribbon(x, y, δ)
 
     return (x_plus, y_plus, x_minus, y_minus)
 end
-# Concatenate upper and reversed lower coordinates (assuming airfoil is closed)
-x_all = vcat(xu, xl)
-y_all = vcat(yu, yl)
+# The closed contour, in Selig order (TE -> upper surface -> LE -> lower surface -> TE)
+x_all, y_all, _ = selig(ap0)
 
 # Compute offset ribbon
 δ = 0.005
@@ -75,9 +71,6 @@ function plot_airfoil_with_ribbon(x, y, x_plus, y_plus, x_minus, y_minus; δ=0.0
 end
 
 
-
-
-plotly()
 plot_airfoil_with_ribbon(x_all, y_all, x_plus, y_plus, x_minus, y_minus; δ=δ)
 plot!(ap1.xu, ap1.yu, label="CST approximation",linecolor=:red)
 plot!(ap1.xl, ap1.yl, label=false, linecolor=:red)

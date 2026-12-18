@@ -1,93 +1,51 @@
-function MorphRBF(modelgrid0::Vector, movenodes::Vector, fixnodes::Vector, displacement::Vector, RBFfun::RBFFunction; use_affine::Bool=false)
-    Shift = compute_morph_shift(modelgrid0, movenodes, fixnodes, displacement, RBFfun, use_affine)
-    return modelgrid0 .+ Shift
-end
+# RBF interpolation of node displacements: a direct solve on distinct nodes
 
-function MorphRBF!(modelgrid0::Vector, movenodes::Vector, fixnodes::Vector, displacement::Vector, RBFfun::RBFFunction; use_affine::Bool=false)
-    Shift = compute_morph_shift(modelgrid0, movenodes, fixnodes, displacement, RBFfun, use_affine)
-    return modelgrid0 .= modelgrid0 .+ Shift
-end
+dist(p, q) = norm(p .- q)
+kernel_matrix(f::RBFFunction, p, b) = [f(dist(pi, bj)) for pi in p, bj in b]
 
-
-function compute_morph_shift(modelgrid0::Vector, movenodes::Vector, fixnodes::Vector, displacement::Vector, RBFfun::RBFFunction, use_affine::Bool)
-    bnodes = [movenodes; fixnodes]
-    D, ΦM, ND = allocate_RBF_matrix(modelgrid0, bnodes, RBFfun, use_affine)
-    rhs = allocate_RBF_rhs(movenodes, bnodes, displacement, ND, use_affine)
-    Shift = solveRBF(modelgrid0, D, rhs, ΦM, ND, use_affine)
-    return Shift
-end
-
-
-function allocate_RBF_matrix(modelgrid0::Vector, bnodes::Vector, RBFfun::RBFFunction, use_affine::Bool)
-    Nc = length(modelgrid0)
-    Nb = length(bnodes)
-    ND = length(bnodes[1])  # dimensionality (2D or 3D)
-
-    ΦM = zeros(Nc, Nb)
-    for (j, p) in enumerate(modelgrid0)
-        dists = map(bn -> norm(p - bn), bnodes)
-        ΦM[j, :] = fRBF(dists, RBFfun)
+# Distinct nodes, else the RBF matrix is singular
+function check_nodes(b; rtol::Real = 1e-10)
+    scale = maximum(p -> maximum(abs, p), b)
+    for j in eachindex(b), i in firstindex(b):j-1
+        dist(b[i], b[j]) > rtol * scale ||
+            throw(ArgumentError("RBF nodes $i and $j coincide, at $(Tuple(b[j])): give every node once"))
     end
+    return b
+end
 
-    Mbb = zeros(Nb, Nb)
-    for (i, bn) in enumerate(bnodes)
-        dists = map(bnn -> norm(bn - bnn), bnodes)
-        Mbb[i, :] = fRBF(dists, RBFfun)
-    end
+"""
+    MorphRBF(points, movenodes, fixnodes, displacement, f::RBFFunction; use_affine = false)
 
+The points (a vector of points, e.g. `[x, y]`) moved by the RBF interpolation of the node displacements: the
+`movenodes` move by `displacement` (one vector per node), the `fixnodes` stay. The nodes must be distinct. With
+`use_affine = true` the interpolation adds an affine term, so it reproduces rigid translations exactly.
+"""
+MorphRBF(points::AbstractVector, movenodes::AbstractVector, fixnodes::AbstractVector, displacement::AbstractVector,
+         f::RBFFunction; use_affine::Bool = false) =
+    points .+ morph_shift(points, movenodes, fixnodes, displacement, f, use_affine)
+
+"""
+    MorphRBF!(points, movenodes, fixnodes, displacement, f::RBFFunction; use_affine = false)
+
+[`MorphRBF`](@ref) in place.
+"""
+MorphRBF!(points::AbstractVector, movenodes::AbstractVector, fixnodes::AbstractVector, displacement::AbstractVector,
+          f::RBFFunction; use_affine::Bool = false) =
+    points .= points .+ morph_shift(points, movenodes, fixnodes, displacement, f, use_affine)
+
+function morph_shift(p, movenodes, fixnodes, displacement, f::RBFFunction, use_affine::Bool)
+    length(movenodes) == length(displacement) ||
+        throw(DimensionMismatch("$(length(movenodes)) moving nodes, $(length(displacement)) displacements"))
+    b = check_nodes([movenodes; fixnodes])
+    nd = length(first(b))
+    D = [stack(displacement; dims = 1); zeros(length(fixnodes), nd)]
+    A, Φ = kernel_matrix(f, b, b), kernel_matrix(f, p, b)
     if use_affine
-        Pb = ones(Nb, ND + 1)
-        for (i, bn) in enumerate(bnodes)
-            Pb[i, :] = [1, bn...]
-        end
-        D = hcat(vcat(Mbb, Pb'), vcat(Pb, zeros(ND + 1, ND + 1)))
+        P(x) = [ones(length(x)) stack(x; dims = 1)]
+        Pb = P(b)
+        S = [Φ P(p)] * ([A Pb; Pb' zeros(nd + 1, nd + 1)] \ [D; zeros(nd + 1, nd)])
     else
-        D = Mbb
+        S = Φ * (A \ D)
     end
-
-    return D, ΦM, ND
-end
-
-function allocate_RBF_rhs(movenodes::Vector, bnodes::Vector, displacement::Vector, ND::Int, use_affine::Bool)
-    Nb = length(bnodes)
-    Nmove = length(movenodes)
-    rhs = [zeros(Nb + (use_affine ? ND + 1 : 0)) for _ in 1:ND]
-
-    for direction in 1:ND
-        rhs[direction][1:Nmove] .= getindex.(displacement, direction)
-    end
-
-    return rhs
-end
-
-function solveRBF(modelgrid0::Vector, D::Matrix{Float64}, rhs::Vector, ΦM::Matrix{Float64}, ND::Int, use_affine::Bool)
-    Nc = length(modelgrid0)
-    ss = zeros(Nc, ND)
-    Nb = size(ΦM, 2)
-
-    for (direction, d0) in enumerate(rhs)
-        αβ = gmres(D, d0)
-
-        if use_affine
-            α = αβ[1:Nb]
-            β = αβ[end - ND : end]
-            β0 = β[1]
-            βv = β[2:end]
-        else
-            α = αβ
-            β0 = 0.0
-            βv = zeros(ND)
-        end
-
-        for (j, p) in enumerate(modelgrid0)
-            ss[j, direction] = sum(ΦM[j, :] .* α) + β0 + βv ⋅ p
-        end
-    end
-
-    Shift = typeof(modelgrid0)(undef, Nc)
-    for j in 1:Nc
-        Shift[j] = ss[j, :]
-    end
-
-    return Shift
+    return [S[k, :] for k in axes(S, 1)]
 end

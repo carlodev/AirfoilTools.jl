@@ -1,1 +1,5 @@
-/Manifest*.toml
+Manifest*.toml
+.vscode/
+CLAUDE.md
+INTEGRATION.md
+docs/build/

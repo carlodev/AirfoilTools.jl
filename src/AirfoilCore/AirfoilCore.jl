@@ -1,46 +1,32 @@
 module AirfoilCore
 
-export AirfoilDesign
-export DesignParameters
+using LinearAlgebra
+using Downloads
+
+# airfoil points and their features
 export AirfoilPoints
+export selig, surface, leading_edge, trailing_edge, te_midpoint, chord, is_sharp, airfoil_name, airfoil_record
+public is_clockwise
 
-export get_DesignParameters
-export perturb_DesignParameter
-export create_AirfoilDesign
+# coordinate I/O and NACA airfoils
+export read_airfoil, write_airfoil_csv, dat_to_csv, from_url_to_csv, naca4
+public read_coordinates, parse_dat, airfoil_name_from_url
 
-abstract type AirfoilDesign end
-abstract type DesignParameters end
+# design frame and geometry
+export DesignFrame, to_design, to_physical, rotate, chordwise_interpolant
+export thickness, camber, max_thickness, thickness_penalty
 
+# design interface (v2)
+export AirfoilDesign, DesignParameters, design_parameters, with_design_parameters, airfoil_points
+export design_frame, default_bounds, parameter_side, surface_velocity
 
-function get_DesignParameters(x)
-    error("No method defined for object of type $(typeof(x))")
-end
+# deprecated
+export get_DesignParameters, perturb_DesignParameter, create_AirfoilDesign, get_airfoil_coordinates
 
-function perturb_DesignParameter(x)
-    error("No method defined for object of type $(typeof(x))")
-end
-
-function create_AirfoilDesign(x,b::Vector{Float64})
-    error("No method defined for object of type $(typeof(x))")
-
-end
-
-struct AirfoilPoints
-    xu::Vector{Float64}
-    xl::Vector{Float64}
-    yu::Vector{Float64}
-    yl::Vector{Float64}
-end
-
-
-function AirfoilPoints(v::Vector)
-    return AirfoilPoints(v,v,v,v)
-end
-
-function AirfoilPoints(xu::Vector,xl::Vector)
-    return AirfoilPoints(xu,xl,xu,xl)
-end
-
-
+include("AirfoilPoints.jl")
+include("Features.jl")
+include("IO.jl")
+include("Geometry.jl")
+include("Interface.jl")
 
 end
